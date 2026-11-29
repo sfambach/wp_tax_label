@@ -112,4 +112,13 @@ final class Label62ScriptTest extends TestCase
         self::assertMatchesRegularExpression('/if \(!answer\.success\) \{\s*return done\(true\);/', $script);
         self::assertStringNotContainsString('done(answer.success && data.ok)', $script);
     }
+
+    public function testAPictureDrawnElsewhereTakesTheSameDialog(): void
+    {
+        // D-1595: the eBay parcel insert, one dialog for every print (D-1511 rule 3).
+        $script = self::script();
+
+        self::assertStringContainsString('taxmodLabel62.runPicture = runPicture;', $script);
+        self::assertMatchesRegularExpression('/function runPicture\(canvas, caption, options\) \{\s*var pages = \[canvas\];\s*var asked = taxmodLabel62\.service \? confirmed\(pages, caption\)/', $script);
+    }
 }
