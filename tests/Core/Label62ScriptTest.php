@@ -103,4 +103,13 @@ final class Label62ScriptTest extends TestCase
         self::assertStringContainsString("add_action('admin_print_footer_scripts', self::withDialogStyle(...), 1);", $php);
         self::assertStringContainsString('do_action(\\Taxmod\\WordPress\\Plugin::STYLE_ACTION);', $php);
     }
+
+    public function testAnUnansweredStatusDoesNotPrintTwice(): void
+    {
+        // Stefan 29.11.: after the print service took the postage job, the browser's dialog opened as well.
+        $script = self::script();
+
+        self::assertMatchesRegularExpression('/if \(!answer\.success\) \{\s*return done\(true\);/', $script);
+        self::assertStringNotContainsString('done(answer.success && data.ok)', $script);
+    }
 }
