@@ -359,9 +359,15 @@
 				post(fields).then(function (answer) {
 					var data = answer.data || {};
 
-					if (!answer.success || data.done) {
+					// The service took the job: only its own «failed» or «cancelled» lets the browser print too. An unanswered
+					// status (Stefan 29.11.: «danach geht trotzdem der Druckdialog auf») must not print it a second time.
+					if (!answer.success) {
+						return done(true);
+					}
+
+					if (data.done) {
 						notice(data.message || '');
-						return done(answer.success && data.ok);
+						return done(!!data.ok);
 					}
 
 					if (data.waiting) {
