@@ -29,8 +29,14 @@ foreach ($pages as $key => $answer) {
     }
 }
 
-if (! str_contains($wired, "add_filter('taxmod_record_home', RecordHome::answer(...), 10, 3)")) {
-    echo "FAIL src/WordPress/Plugin.php: RecordHome does not answer taxmod_record_home\n";
+if (! str_contains($wired, "add_filter('taxmod_record_home', RecordHome::answer(...), 10, 4)")) {
+    echo "FAIL src/WordPress/Plugin.php: RecordHome does not answer taxmod_record_home with the record's own node (4 arguments)\n";
+    $red++;
+}
+
+// CD-7, measured 2026-11-29: asking the record's node here cost one read per row of a part list. The modeller hands the node along.
+if (! str_contains($home, 'int $own = 0') || ! str_contains($home, '$own > 0 ? $own : (int) ((new ModelDoor())->nodesOf([$record])')) {
+    echo "FAIL src/WordPress/RecordHome.php: the record's own node is asked again although the modeller hands it along (CD-7)\n";
     $red++;
 }
 
