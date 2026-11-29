@@ -93,4 +93,14 @@ final class Label62ScriptTest extends TestCase
         self::assertFileExists($root . '/assets/pdfjs/cmaps');
         self::assertStringNotContainsString('http', str_replace(['Plugin::url('], '', $class));
     }
+
+    public function testTheDialogStyleGoesWhereTheScriptGoes(): void
+    {
+        // Stefan 29.11., live check 51: on eBay «Gepackt» the print dialog stood unstyled below the footer.
+        $php = (string) file_get_contents(dirname(__DIR__, 2) . '/src/WordPress/Label62Script.php');
+
+        self::assertStringContainsString("add_action('admin_enqueue_scripts', self::withDialogStyle(...), 99);", $php);
+        self::assertStringContainsString("add_action('admin_print_footer_scripts', self::withDialogStyle(...), 1);", $php);
+        self::assertStringContainsString('do_action(\\Taxmod\\WordPress\\Plugin::STYLE_ACTION);', $php);
+    }
 }
