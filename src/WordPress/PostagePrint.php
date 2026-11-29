@@ -54,7 +54,9 @@ final class PostagePrint
         }
 
         // Prüftor 20.11.: the one print dialog of this module (D-1511 rule 3); the postage picture is one more source of its preview.
-        wp_send_json_success(['html' => LabelButton::postageDialog($printers)]);
+        $title   = mb_substr(sanitize_text_field(wp_unslash((string) ($_POST['title'] ?? ''))), 0, self::TITLE_MAX);
+        $caption = mb_substr(sanitize_text_field(wp_unslash((string) ($_POST['caption'] ?? ''))), 0, self::TITLE_MAX);
+        wp_send_json_success(['html' => LabelButton::postageDialog($printers, $title, $caption)]);
     }
 
     public static function handle(): void

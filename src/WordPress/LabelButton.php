@@ -510,16 +510,20 @@ final class LabelButton
      *
      * @param array<int, array<string, mixed>> $printers the workplace's printers, its default first (LabelCatalog::at)
      */
-    public static function postageDialog(array $printers): string
+    public static function postageDialog(array $printers, string $title = '', string $caption = ''): string
     {
+        // Prüftor Check 59: a picture of another module (D-1595, the insert) names itself; without a title it is the postage label.
+        $heading = $title !== '' ? sprintf(__('%s drucken', 'taxmod-label'), $title) : __('Porto-Etikett drucken', 'taxmod-label');
+        $text    = $title === '' ? __('62-mm-Etikett, 100 mm lang, so groß wie die Marke passt. Ohne Drucker druckt der Browser.', 'taxmod-label')
+            : ($caption !== '' ? $caption : __('Das Bild, so groß wie es aufs Etikett passt. Ohne Drucker druckt der Browser.', 'taxmod-label'));
         $options = self::printerField($printers)
-            . '<span class="description" style="display:block">' . esc_html__('62-mm-Etikett, 100 mm lang, so groß wie die Marke passt. Ohne Drucker druckt der Browser.', 'taxmod-label') . '</span>';
+            . '<span class="description" style="display:block">' . esc_html($text) . '</span>';
         $foot = '<button type="button" class="button button-primary" data-taxmod-label62-send>' . esc_html__('Drucken', 'taxmod-label') . '</button>';
 
         return \Taxmod\Core\Renderer\DialogMarkup::of(
             'taxmod-label62-dialog',
             '',
-            esc_html__('Porto-Etikett drucken', 'taxmod-label'),
+            esc_html($heading),
             '<span class="taxmod-dialog-body" style="display:block;padding:.75em 1em;white-space:normal;text-align:left">' . self::panel($options, self::previewBox(true)) . '</span>',
             $foot,
             'hidden',
