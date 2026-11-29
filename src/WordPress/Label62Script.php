@@ -27,6 +27,21 @@ final class Label62Script
     {
         add_action('init', self::register(...));
         add_filter(self::TEXT_FILTER, self::text(...), 10, 2);
+        // After the modules have enqueued the handle (eBay on load-<page>, Versand in its render).
+        add_action('admin_enqueue_scripts', self::withDialogStyle(...), 99);
+        add_action('admin_print_footer_scripts', self::withDialogStyle(...), 1);
+    }
+
+    /**
+     * D-1517: the print dialog this script opens is drawn with the modeller's dialog style; a page that has no other dialog
+     * (eBay «Gepackt»: no «Mark shipped») never loaded it, so the dialog stood unstyled below the footer and looked like nothing
+     * happened (Stefan 29.11., live check 51). Wherever the script goes, the style goes too.
+     */
+    public static function withDialogStyle(): void
+    {
+        if (wp_script_is(self::HANDLE, 'enqueued') && ! wp_style_is('taxmod-admin', 'enqueued')) {
+            do_action(\Taxmod\WordPress\Plugin::STYLE_ACTION);
+        }
     }
 
     /**
