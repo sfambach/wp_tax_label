@@ -27,7 +27,7 @@ final class RecordHome
     /** Structure key → the page of one of its records. */
     private const PAGES = ['label_template', 'label_printer', 'label_roll', 'label_workplace', 'label_rule'];
 
-    public static function answer(?string $url, int $record, int $node): ?string
+    public static function answer(?string $url, int $record, int $node, int $own = 0): ?string
     {
         if ($url !== null && $url !== '' || $record <= 0) {
             return $url;
@@ -47,8 +47,10 @@ final class RecordHome
             }
         }
 
-        // The field's target names the node; where it is a parent of ours, the record's own node decides (one read, CD-7).
-        $key = $ours[$node] ?? $ours[(int) ((new ModelDoor())->nodesOf([$record])[$record] ?? 0)] ?? null;
+        // The field's target names the node; where it is a parent of ours, the record's own node decides. The modeller hands that node
+        // along where its drawing has read the record already (CD-7): measured 2026-11-29 on a part list, asking here cost one read per
+        // row — 67 queries with three rows, 76 with fifteen. Only a caller that does not know it makes this read.
+        $key = $ours[$node] ?? $ours[$own > 0 ? $own : (int) ((new ModelDoor())->nodesOf([$record])[$record] ?? 0)] ?? null;
 
         return match ($key) {
             'label_template'  => LabelsPage::url(['etikett' => $record]),
