@@ -5,7 +5,7 @@
  *
  * Other modules use it through the handle taxmod-label62: taxmodLabel62.run(blob, caption) → Promise<boolean>, or a button with
  * data-taxmod-label62-pick="caption" that asks for the PDF file. D-1511: the same building block chooses and reads the PDF for everyone —
- * taxmodLabel62.runPicture(canvas, caption, {fallback}) → Promise<boolean> for a picture drawn elsewhere (D-1595), or
+ * taxmodLabel62.runPicture(canvas, caption, {fallback, title}) → Promise<boolean> for a picture drawn elsewhere (D-1595), or
  * taxmodLabel62.pick() → Promise<File|null> and taxmodLabel62.lines(blob) → Promise<list<string>>, the printed text top to bottom.
  * D-1517: where the print service has printers, the module's print dialog asks for the printer (the workplace's default chosen)
  * and shows the cropped label; «Drucken» sends it as a picture to the print service. The PDF itself never leaves the browser here.
@@ -395,7 +395,8 @@
 				notice(service.sending);
 
 				return new Promise(function (done) { label.toBlob(done, 'image/png'); }).then(function (png) {
-					var fields = { action: service.action, caption: caption || '', printer: printer, png: png };
+					// D-1595: a picture drawn elsewhere names its job itself (the insert is no «Porto»); the caption stays what is stamped.
+					var fields = { action: service.action, caption: label.jobTitle || caption || '', printer: printer, png: png };
 					fields[service.nonceField] = service.nonce;
 					return post(fields);
 				}).then(function (answer) {
@@ -509,6 +510,7 @@
 	// service cannot, options.fallback prints it the module's own way (answers false when it could not), else the browser here.
 	function runPicture(canvas, caption, options) {
 		var pages = [canvas];
+		canvas.jobTitle = options && options.title ? String(options.title) : '';
 		var asked = taxmodLabel62.service ? confirmed(pages, caption) : Promise.resolve('browser');
 
 		return asked.then(function (state) {

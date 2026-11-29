@@ -119,6 +119,14 @@ final class Label62ScriptTest extends TestCase
         $script = self::script();
 
         self::assertStringContainsString('taxmodLabel62.runPicture = runPicture;', $script);
-        self::assertMatchesRegularExpression('/function runPicture\(canvas, caption, options\) \{\s*var pages = \[canvas\];\s*var asked = taxmodLabel62\.service \? confirmed\(pages, caption\)/', $script);
+        self::assertMatchesRegularExpression('/function runPicture\(canvas, caption, options\) \{\s*var pages = \[canvas\];\s*canvas\.jobTitle[^\n]*\s*var asked = taxmodLabel62\.service \? confirmed\(pages, caption\)/', $script);
+    }
+
+    public function testAPictureNamesItsOwnJob(): void
+    {
+        $script = self::script();
+
+        self::assertStringContainsString("caption: label.jobTitle || caption || ''", $script);
+        self::assertStringContainsString('canvas.jobTitle = options && options.title ? String(options.title) :', $script);
     }
 }
