@@ -5,6 +5,7 @@
  *
  * Other modules use it through the handle taxmod-label62: taxmodLabel62.run(blob, caption) → Promise<boolean>, or a button with
  * data-taxmod-label62-pick="caption" that asks for the PDF file. D-1511: the same building block chooses and reads the PDF for everyone —
+ * taxmodLabel62.runPicture(canvas, caption, {fallback}) → Promise<boolean> for a picture drawn elsewhere (D-1595), or
  * taxmodLabel62.pick() → Promise<File|null> and taxmodLabel62.lines(blob) → Promise<list<string>>, the printed text top to bottom.
  * D-1517: where the print service has printers, the module's print dialog asks for the printer (the workplace's default chosen)
  * and shows the cropped label; «Drucken» sends it as a picture to the print service. The PDF itself never leaves the browser here.
@@ -504,6 +505,32 @@
 		});
 	}
 
+	// D-1595: a picture another module drew (the eBay parcel insert) through the same dialog to the print service. Where the
+	// service cannot, options.fallback prints it the module's own way (answers false when it could not), else the browser here.
+	function runPicture(canvas, caption, options) {
+		var pages = [canvas];
+		var asked = taxmodLabel62.service ? confirmed(pages, caption) : Promise.resolve('browser');
+
+		return asked.then(function (state) {
+			if (state === 'cancelled') {
+				return false;
+			}
+
+			if (state === 'sent') {
+				return true;
+			}
+
+			if (options && typeof options.fallback === 'function' && options.fallback() !== false) {
+				return true;
+			}
+
+			return print(pages, caption).then(function () { return true; });
+		}).catch(function (failure) {
+			window.alert(taxmodLabel62.failed + ' ' + failure.message);
+			return false;
+		});
+	}
+
 	// The PDF from the owner's own disk: read here, never sent anywhere. A closed file dialog answers nothing.
 	function pick() {
 		return new Promise(function (done) {
@@ -518,6 +545,7 @@
 	}
 
 	taxmodLabel62.run = run;
+	taxmodLabel62.runPicture = runPicture;
 	taxmodLabel62.pick = pick;
 	taxmodLabel62.lines = lines;
 
