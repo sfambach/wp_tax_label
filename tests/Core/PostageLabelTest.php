@@ -78,12 +78,26 @@ final class PostageLabelTest extends TestCase
         // Stefan 20.11. 18:28 «Druckdialog … der Drucker … mit der Voransicht»; Prüftor: no second dialog (D-1511 rule 3) —
         // LabelButton's dialog with the picture as one more source of its preview, its printer field, no select of its own.
         self::assertStringStartsWith('public static function dialog(): void' . "\n    {\n        self::allowed();", $dialog);
-        self::assertStringContainsString('LabelButton::postageDialog($printers)', $dialog);
+        self::assertStringContainsString('LabelButton::postageDialog($printers, $title, $caption)', $dialog);
         self::assertDoesNotMatchRegularExpression('/SelectMarkup|<select|DialogMarkup/', $code);
         self::assertSame(2, substr_count($button, 'self::printerField('), 'One printer field: the template dialog and the postage dialog.');
         self::assertSame(2, substr_count($button, 'self::panel('), 'One layout: options left, preview right.');
         self::assertStringContainsString('self::previewBox(true)', $button);
         self::assertStringContainsString('dialogCatalog()->printerList()', $code, 'D-1502: the workplace\'s printers, its default first.');
+    }
+
+    public function testAPictureNamesTheDialog(): void
+    {
+        $root   = dirname(__DIR__, 2);
+        $button = (string) file_get_contents($root . '/src/WordPress/LabelButton.php');
+        $script = (string) file_get_contents($root . '/assets/label62.js');
+
+        // Prüftor Check 59: the insert's dialog says «Beilage … drucken», not «Porto-Etikett drucken»; the postage label stays as it was.
+        self::assertStringContainsString("public static function postageDialog(array \$printers, string \$title = '', string \$caption = ''): string", $button);
+        self::assertStringContainsString("\$title !== '' ? sprintf(__('%s drucken', 'taxmod-label'), \$title) : __('Porto-Etikett drucken', 'taxmod-label')", $button);
+        self::assertStringContainsString('esc_html($heading)', $button);
+        self::assertStringContainsString('esc_html($text)', $button);
+        self::assertMatchesRegularExpression('/if \(pages\[0\] && pages\[0\]\.jobTitle\) \{\s+fields\.title = pages\[0\]\.jobTitle;/', $script);
     }
 
     private static function brother(): LabelPrinter

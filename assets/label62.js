@@ -425,6 +425,12 @@
 		var fields = { action: service.dialog };
 		fields[service.nonceField] = service.nonce;
 
+		// Prüftor Check 59: a picture with a job title (runPicture) names the dialog; the postage label sends none.
+		if (pages[0] && pages[0].jobTitle) {
+			fields.title = pages[0].jobTitle;
+			fields.caption = caption || '';
+		}
+
 		return post(fields).then(function (answer) {
 			var data = answer.data || {};
 
