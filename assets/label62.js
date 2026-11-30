@@ -169,7 +169,7 @@
 
 	// The Post shop's Internetmarke carries a small cross at each corner to cut along; counted as ink they keep the label
 	// small (Stefan 20.11. «Etwas klein»). Ink is grouped in 1 mm cells; a group no larger than a cross that sits in a
-	// corner of all the ink is dropped. Only for callers that ask (cutMarks), so eBay's DHL label stays as it was.
+	// corner of all the ink is dropped, and only when all four corners have one. Only for callers that ask (cutMarks).
 	function dropCutMarks(ink, width, height) {
 		var cell = Math.round(DPI / 25.4), cols = Math.ceil(width / cell), lines = Math.ceil(height / cell);
 		var grid = new Uint8Array(cols * lines), group = new Int32Array(cols * lines).fill(-1), boxes = [];
@@ -218,6 +218,12 @@
 			var end = b.top - all.top < NEAR || all.bottom - b.bottom < NEAR;
 			return small && side && end;
 		});
+
+		// Stefan 30.11. «bis auf die Schnittkanten»: eBay asks for every label, so a lone small corner element (a DHL label's
+		// logo) is no cut mark; the stamp has a cross at all four corners.
+		if (marks.filter(Boolean).length < 4) {
+			return;
+		}
 
 		for (var i = 0; i < ink.length; i++) {
 			if (ink[i] && marks[group[Math.floor(Math.floor(i / width) / cell) * cols + Math.floor((i % width) / cell)]]) {

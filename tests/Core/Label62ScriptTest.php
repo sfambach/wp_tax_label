@@ -76,6 +76,8 @@ final class Label62ScriptTest extends TestCase
         // Stefan 20.11. «Etwas klein»: the Post stamp's corner crosses kept it small; eBay's DHL label does not ask.
         self::assertStringContainsString('if (cutMarks) {', $script);
         self::assertStringContainsString("hasAttribute('data-taxmod-label62-cut-marks')", $script);
+        // Stefan 30.11. «bis auf die Schnittkanten»: crosses only when all four corners have one; a DHL label keeps its corners.
+        self::assertStringContainsString('if (marks.filter(Boolean).length < 4) {', $script);
     }
 
     public function testPdfJsShipsWithItsFixedVersion(): void
