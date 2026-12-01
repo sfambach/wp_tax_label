@@ -23,7 +23,7 @@ flowchart LR
 flowchart LR
   subgraph M["Modeller (bleibt)"]
     J["Druckaufträge · Druckdienst · REST"]
-    SC["Scanner · LabelPrefix"]
+    SC["Scanner (Etikettenarten melden die Module, D-1632)"]
     R["Sätze im Knoten «Etiketten»"]
     D["ModelDoor"]
   end
@@ -41,7 +41,7 @@ flowchart LR
 ```
 
 - **Zieht ins Modul:** LabelDocument, LabelElement, LabelLayout, LabelFormat, LabelTemplate, LabelContent, FilledLabel, PdfDocument, HelveticaMetrics, QrCode, ReedSolomon, LabelPrinter, LabelButton, LabelPreview, LabelPrint, Ability `print-label`; aus dem Lager LabelTemplates, LabelContents, LabelChanges, LabelAbilities.
-- **Bleibt im Modeller:** Druckaufträge samt Druckdienst und REST, Scanner, `LabelPrefix`, die Etiketten-Sätze.
+- **Bleibt im Modeller:** Druckaufträge samt Druckdienst und REST, Scanner, die Etiketten-Sätze. Die Etikettenarten (Buchstabe vor der ID) meldet das Lager über `taxmod_label_kinds` (D-1632); dieses Modul prüft Codes dagegen (`LabelKinds`).
 - **Zugriff** auf Sätze und Druckaufträge nur über `ModelDoor` (D-1292).
 - **Andocken:** Die Gastseite fragt einen benannten Filter (`taxmod_label_button`, `taxmod_config_tabs`); das Modul beantwortet ihn. Eine neue Andockstelle wird beim Architektur-Thread angefragt.
 

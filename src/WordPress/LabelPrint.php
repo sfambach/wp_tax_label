@@ -2,7 +2,6 @@
 
 namespace TaxmodLabel\WordPress;
 
-use Taxmod\Core\Printing\LabelPrefix;
 use TaxmodLabel\Core\LabelContent;
 use TaxmodLabel\Core\LabelFormat;
 
@@ -94,7 +93,7 @@ final class LabelPrint
         $code  = $field('code');
         $title = $field('title');
         // D-1223: every prefix is a label code — the lot's P- was refused here, so its preview and print failed (2026-11-08).
-        if (! LabelPrefix::isCode($code) || $title === '') {
+        if (! LabelKinds::isCode($code) || $title === '') {
             return null;
         }
         return new LabelContent($code, $title, $field('subtitle'));
