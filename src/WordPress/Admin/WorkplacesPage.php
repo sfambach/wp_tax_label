@@ -63,7 +63,8 @@ final class WorkplacesPage
         $explain  = __('Ein Arbeitsplatz nennt die verfügbaren Drucker, die dort stehen, und den, mit dem der Druckdialog beginnt (★). Wer unter Benutzereinstellungen einen Arbeitsplatz wählt, sieht im Druckdialog nur dessen Drucker.', 'taxmod-label');
         if ($chosen > 0 && isset($places[$chosen])) {
             return ListPage::recordHead(__('Arbeitsplatz', 'taxmod-label'), $places[$chosen], self::url(), __('Arbeitsplätze', 'taxmod-label'), $explain)
-                . ListPage::beside((string) apply_filters('taxmod_record_editor', '', $chosen, self::url(['satz' => $chosen])), $this->facts($chosen, $service));
+                . ListPage::beside((string) apply_filters('taxmod_record_editor', '', $chosen, self::url(['satz' => $chosen])), $this->facts($chosen, $service))
+                . $this->preselect($chosen, $service);
         }
         $records = array_filter(array_map(static fn (int $id): ?\TaxmodLabel\Core\Workplace => $service->workplaceRecord($id), array_keys($places)));
         // D-1613: every place of every workplace named in one read, the functions from their list (CD-7).
@@ -97,6 +98,41 @@ final class WorkplacesPage
      * Stufe 3: what this workplace can print, derived — each printer with its loaded roll and the labels that roll allows, the
      * default printer first (★). Nothing of it is stored at the workplace.
      */
+    /**
+     * D-1613, his words 01.12. 06:54: «wenn ich einen Platz auswähle, der schon eine Funktion hat, dann ist die Funktion
+     * vorgewählt pro Zeile … wenn er 2 Funktionen hat … dann soll die erste einfach genommen werden». Comfort only: a row
+     * whose place is chosen and whose function is still empty gets the place's first function shown; a chosen one is never
+     * touched. The server counts an empty function the same way, so nothing depends on this script.
+     */
+    private function preselect(int $workplace, LabelService $service): string
+    {
+        $s = $service->structure();
+        if (! $s->hasField('workplace_places') || ! $s->hasField('workplace_place_location') || ! $s->hasField('workplace_place_function')) {
+            return '';
+        }
+        $first = apply_filters(LabelService::FIRST_FUNCTION_FILTER, null, []);
+        if (! is_array($first) || $first === []) {
+            return '';
+        }
+        $data = wp_json_encode([
+            'prefix'   => 'taxmod_value[' . $workplace . '][' . $s->field('workplace_places') . '][',
+            'place'    => '][' . $s->field('workplace_place_location') . ']',
+            'function' => '][' . $s->field('workplace_place_function') . ']',
+            'first'    => array_map('intval', $first),
+        ]);
+
+        return wp_get_inline_script_tag('(function(d){'
+            . 'function fill(t){var n=t.name||"";if(n.indexOf(d.prefix)!==0||n.slice(-d.place.length)!==d.place||!t.checked&&t.type==="radio")return;'
+            . 'var part=n.slice(d.prefix.length,n.length-d.place.length),f=d.first[t.value];if(!f)return;'
+            . 'var fields=document.getElementsByName(d.prefix+part+d.function);'
+            . 'for(var i=0;i<fields.length;i++){var e=fields[i];'
+            . 'if(e.tagName==="SELECT"){if(e.value!=="")return;e.value=String(f);e.dispatchEvent(new Event("change",{bubbles:true}));return;}'
+            . 'if(e.type==="radio"&&e.checked&&e.value!=="")return;}'
+            . 'for(i=0;i<fields.length;i++){if(fields[i].type==="radio"&&fields[i].value===String(f)){fields[i].checked=true;fields[i].dispatchEvent(new Event("change",{bubbles:true}));}}}'
+            . 'document.addEventListener("change",function(e){fill(e.target);});'
+            . '})(' . $data . ');');
+    }
+
     private function facts(int $place, LabelService $service): string
     {
         $workplace = $service->workplaceRecord($place);
