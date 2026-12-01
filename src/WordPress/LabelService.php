@@ -171,7 +171,90 @@ final class LabelService
     {
         $places = $this->workplaces();
 
-        return $places === null ? null : Workplace::from($this->structure(), $places, $id);
+        return $places === null ? null : Workplace::from($this->structure(), $places, $id, $this->workplaceRows());
+    }
+
+    /** D-1613: the records «Platz · Funktion» of every workplace, read once; null before the data job made the node. */
+    public function workplaceRows(): ?Table
+    {
+        if (! $this->structure()->hasNode('label_workplace_place')) {
+            return null;
+        }
+        try {
+            return $this->table('label_workplace_place');
+        } catch (DomainError) {
+            return null;
+        }
+    }
+
+    /** @return array<int, string> D-1613: the functions a workplace row can choose (the list «Platzfunktionen»), id ⇒ name */
+    public function placeFunctionNames(): array
+    {
+        $s = $this->structure();
+        if (! $s->hasNode('label_workplace_place') || ! $s->hasField('workplace_place_function')) {
+            return [];
+        }
+        $target = $this->door->fields($s->node('label_workplace_place'))[$s->field('workplace_place_function')]['target'] ?? 0;
+
+        return $target > 0 ? $this->door->children($target) : [];
+    }
+
+    /** `apply_filters(WORKPLACE_PLACES_FILTER, null)` → the rows of the current person's workplace (D-1613), read by the stock. */
+    public const WORKPLACE_PLACES_FILTER = 'taxmod_label_workplace_places';
+
+    /**
+     * @param mixed $previous `mixed`: an answer another callback gave already
+     * @return list<array{place: int, function: int}>|mixed
+     */
+    public static function answerWorkplacePlaces(mixed $previous): mixed
+    {
+        if ($previous !== null) {
+            return $previous;
+        }
+
+        return (new self())->workplace()?->places ?? [];
+    }
+
+    /** @return list<int> D-1613: the fields whose change can put a place twice at a workplace; empty before the data job */
+    public static function placeFields(?Structure $s = null): array
+    {
+        $s ??= (new self())->structure();
+
+        return array_values(array_filter(array_map(static fn (string $key): int => $s->hasField($key) ? $s->field($key) : 0, ['workplace_places', 'workplace_place_location', 'workplace_place_function'])));
+    }
+
+    /** `apply_filters(FIRST_FUNCTION_FILTER, null, ['places' => …])` — the stock's answer: place → its first function (D-1613). */
+    public const FIRST_FUNCTION_FILTER = 'taxmod_stock_first_place_function';
+
+    /**
+     * D-1613 (Prüftor 2): the same place with the same function twice is refused on the server, inside the act that wrote it —
+     * the listener throws and the act is rolled back (D-1498). A row without its own function counts as the place's first one,
+     * which only the stock knows; without the stock the stored functions are compared.
+     *
+     * @param int $record the record whose value changed
+     */
+    public function refusePlaceTwice(int $record, int $relation): void
+    {
+        $s = $this->structure();
+        if (! in_array($relation, self::placeFields($s), true)) {
+            return;
+        }
+        $workplaces = $this->workplaces();
+        $id         = $workplaces === null ? null : ($workplaces->has($record) ? $record : Workplace::holding($s, $workplaces, $record));
+        $workplace  = $id === null ? null : $this->workplaceRecord($id);
+        if ($workplace === null || $workplace->places === []) {
+            return;
+        }
+        $first = apply_filters(self::FIRST_FUNCTION_FILTER, null, ['places' => array_column($workplace->places, 'place')]);
+        $twice = $workplace->placesTwice(is_array($first) ? array_map('intval', $first) : []);
+        if ($twice !== []) {
+            $names = $this->recordNames($twice);
+            throw new \RuntimeException(sprintf(
+                /* translators: %s: the places standing twice */
+                __('Derselbe Platz steht mit derselben Funktion zweimal am Arbeitsplatz: %s', 'taxmod-label'),
+                implode(', ', array_map(static fn (int $place): string => $names[$place] ?? '#' . $place, $twice))
+            ));
+        }
     }
 
     /**
