@@ -229,7 +229,9 @@ final class LabelService
     /**
      * D-1613 (Prüftor 2): the same place with the same function twice is refused on the server, inside the act that wrote it —
      * the listener throws and the act is rolled back (D-1498). A row without its own function counts as the place's first one,
-     * which only the stock knows; without the stock the stored functions are compared.
+     * which only the stock knows; without the stock the stored functions are compared. ⚠️ *There is no event at the end of an act,
+     * so a row whose place is written while its function is still empty is not checked then; a row left without a function
+     * that matches another is not refused — the form preselects the function, so such a row comes only from a data job.*
      *
      * @param int $record the record whose value changed
      */
@@ -237,6 +239,12 @@ final class LabelService
     {
         $s = $this->structure();
         if (! in_array($relation, self::placeFields($s), true)) {
+            return;
+        }
+        // A row's values come one by one: a place written before its function would stand as «Platz · (leer)» for a moment and
+        // match the row it is about to differ from (seen in the Grenzlauf). Its function's own change checks it.
+        $rows = $this->workplaceRows();
+        if ($relation === $s->field('workplace_place_location') && $s->hasField('workplace_place_function') && (int) ($rows?->first($record, $s->field('workplace_place_function')) ?? 0) === 0) {
             return;
         }
         $workplaces = $this->workplaces();
