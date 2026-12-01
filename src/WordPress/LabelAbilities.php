@@ -2,7 +2,6 @@
 
 namespace TaxmodLabel\WordPress;
 
-use Taxmod\Core\Printing\LabelPrefix;
 use Taxmod\WordPress\Printing\PrintService;
 use TaxmodLabel\Core\FilledLabel;
 use TaxmodLabel\Core\LabelChanges;
@@ -184,7 +183,7 @@ final class LabelAbilities
     public function print(array $input): array
     {
         $code = strtoupper(trim((string) ($input['code'] ?? '')));
-        if (! LabelPrefix::isCode($code)) {
+        if (! LabelKinds::isCode($code)) {
             throw LabelError::notALabel($code);
         }
         [$prefix, $id] = explode('-', $code, 2);

@@ -3,7 +3,6 @@
 namespace TaxmodLabel\WordPress;
 
 use Taxmod\WordPress\Draw\SelectMarkup;
-use Taxmod\Core\Printing\LabelPrefix;
 use Taxmod\Core\Printing\PrintJobStatus;
 use Taxmod\WordPress\Admin\ListPage;
 use Taxmod\WordPress\ModelDoor;
@@ -55,7 +54,7 @@ final class LabelButton
     /** D-1221: the dialog asks for the state of the job it sent until the service has printed it. */
     public const STATUS_ACTION = 'taxmod_label_job_status';
 
-    /** The format a label of this kind starts with in the dialog. */
+    /** The format a label of this kind starts with in the dialog; a kind not named here starts as a material label. */
     private const DEFAULT_FORMAT = ['O' => 'holder62', 'K' => 'roll62', 'M' => 'material62', 'E' => 'material62', 'P' => 'material62'];
 
     /** D-1207: the option switching the preview in the dialog off; on unless set to '0'. */
@@ -79,25 +78,24 @@ final class LabelButton
     /** @param array<string, mixed> $template */
     public static function render(string $prefix, int $id, string $title, string $subtitle = '', int $copies = 1, array $template = []): string
     {
-        $kind = LabelPrefix::tryFrom($prefix);
-        if ($kind === null || $id <= 0 || trim($title) === '' || ! current_user_can(\Taxmod\WordPress\Rights::VIEW)) {
+        if (! LabelKinds::has($prefix) || $id <= 0 || trim($title) === '' || ! current_user_can(\Taxmod\WordPress\Rights::VIEW)) {
             return '';
         }
         do_action(Modeller::STYLE_ACTION);
 
-        $label    = new LabelContent($kind->code($id), $title, $subtitle);
+        $label    = new LabelContent($prefix . '-' . $id, $title, $subtitle);
         // Prüftor 21.11. (INF-137): a module whose print rules chose nothing says so; the dialog then names that and links to the rules.
         $noRule   = ($template['no_rule'] ?? false) === true;
         $template = self::expanded(array_diff_key($template, ['no_rule' => 1]));
         $chooser = self::chooser($label, $template);
         $filled = $chooser === null ? self::filled($label, $template) : null;
-        $default = self::DEFAULT_FORMAT[$kind->value];
+        $default = self::DEFAULT_FORMAT[$prefix] ?? 'material62';
         $options = [];
         foreach (LabelFormat::shipped() as $format) {
             $options[$format->key] = self::size($format);
         }
         $service = self::serviceIsSetUp();
-        $switch = 'taxmod-label-' . strtolower($kind->value) . '-' . $id;
+        $switch = 'taxmod-label-' . strtolower($prefix) . '-' . $id;
 
         // His wish 2026-11-07: «vorschaubild im druckdialog nach rechts zumindest für desktop» — options left, preview right; on a
         // narrow screen the preview stays below (assets/admin.css).
