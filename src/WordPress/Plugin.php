@@ -73,6 +73,20 @@ final class Plugin
         add_filter('taxmod_logistics_pages', self::pages(...));
         add_filter('taxmod_claimed_fields', [PrintersPage::class, 'claimedFields'], 10, 3);
         add_filter(LabelService::CATALOG_FILTER, LabelService::answerCatalog(...));
+        add_filter(LabelService::WORKPLACE_PLACES_FILTER, LabelService::answerWorkplacePlaces(...));
+        // D-1613 (Prüftor 2): a place twice with the same function is refused in the act that writes it (D-1498, D-1499).
+        if (class_exists(\Taxmod\Core\Event\EdgeRecordChanged::class)) {
+            add_action('taxmod_listen', static function (\Taxmod\Core\Event\ListenerProvider $listeners): void {
+                $listeners->listen(\Taxmod\Core\Event\EdgeRecordChanged::class, static function (\Taxmod\Core\Event\EdgeRecordChanged $change): void {
+                    $relation = (int) (\Taxmod\Core\Model\FrozenState::parse($change->after ?? $change->before)?->field('relation') ?? 0);
+                    // A fresh service: what the act wrote so far is read, not a table cached before it.
+                    // The fields to watch, read once per request: this hears every value of every act.
+                    static $watched = null;
+                    $watched ??= LabelService::placeFields();
+                    in_array($relation, $watched, true) && (new LabelService())->refusePlaceTwice($change->ownerId, $relation);
+                });
+            });
+        }
         add_filter(LabelService::TAKEOVER_FILTER, LabelService::answerTakeover(...), 10, 2);
         // D-1483: a label, printer, roll, workplace or print rule opens on its own page, not in the Modeller (Stefan 21.11. 15:08).
         add_filter('taxmod_record_home', RecordHome::answer(...), 10, 4);

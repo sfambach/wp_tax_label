@@ -19,6 +19,8 @@ final class Structure
 
     /** D-1190, D-1192: the printers and the rolls they hold; D-1502: the workplaces that name printers. */
     private const OPTIONAL_NODES = ['label_printer', 'label_roll', 'label_workplace', 'label_rule',
+        // D-1613: the rows «Platz · Funktion» of a workplace (composition).
+        'label_workplace_place',
         // D-1548: the shared «Regel-Filter» and the operator «gleich» of its constants.
         'label_rule_filter', 'operator_equals',
         // D-1552: the kinds «Feld» and «Bestand» a filter of a taken-over preselection names (Prüftor 21.11.).
@@ -41,6 +43,8 @@ final class Structure
         'printer_pause', 'money_amount',
         // D-1502: a workplace's printers, the one its dialog starts with, its place in the stock.
         'workplace_printers', 'workplace_default_printer', 'workplace_location',
+        // D-1613: the workplace's places with a function each, replacing the one «Lagerort».
+        'workplace_places', 'workplace_place_location', 'workplace_place_function',
         // D-1519: a print rule — what it is for, when it holds, what it prints on which printer how often; `position` is its order.
         'position', 'rule_for', 'rule_form', 'rule_group', 'rule_place_type', 'rule_workplace', 'rule_label', 'rule_printer', 'rule_copies',
         // D-1570: label and count read from a field of what is printed (a place's Platzart), named as data.

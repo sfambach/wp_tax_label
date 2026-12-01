@@ -66,7 +66,9 @@ final class WorkplacesPage
                 . ListPage::beside((string) apply_filters('taxmod_record_editor', '', $chosen, self::url(['satz' => $chosen])), $this->facts($chosen, $service));
         }
         $records = array_filter(array_map(static fn (int $id): ?\TaxmodLabel\Core\Workplace => $service->workplaceRecord($id), array_keys($places)));
-        $sites   = $service->recordNames(array_map(static fn (\TaxmodLabel\Core\Workplace $w): int => $w->location, $records));
+        // D-1613: every place of every workplace named in one read, the functions from their list (CD-7).
+        $sites   = $service->recordNames(array_merge([], ...array_values(array_map(static fn (\TaxmodLabel\Core\Workplace $w): array => array_column($w->places, 'place'), $records))));
+        $roles   = $service->placeFunctionNames();
         $body    = '';
         foreach ($records as $place) {
             $names = array_map(static fn (int $p): string => ($p === $place->defaultPrinter ? '★ ' : '') . ($printers[$p] ?? '#' . $p), $place->printers);
@@ -74,7 +76,7 @@ final class WorkplacesPage
                 . '<td>' . esc_html(implode(', ', $names) ?: '—') . '</td>'
                 // Stefan 20.11. 18:21: «der gewählte Standarddrucker und der Platz … ganz nett zu sehen».
                 . '<td>' . esc_html($place->defaultPrinter > 0 ? ($printers[$place->defaultPrinter] ?? '#' . $place->defaultPrinter) : '—') . '</td>'
-                . '<td>' . esc_html($place->location > 0 ? ($sites[$place->location] ?? '#' . $place->location) : '—') . '</td>'
+                . '<td>' . esc_html(implode(', ', array_map(static fn (array $row): string => ($sites[$row['place']] ?? '#' . $row['place']) . ($row['function'] > 0 ? ' (' . ($roles[$row['function']] ?? '#' . $row['function']) . ')' : ''), $place->places)) ?: '—') . '</td>'
                 . '<td style="text-align:right">' . ListPage::openButton(self::url(['satz' => $place->id])) . '</td></tr>';
         }
         $create = '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" style="display:inline">'
@@ -87,7 +89,7 @@ final class WorkplacesPage
         // D-1526: one head with the count and the explanation behind its «?», one bar with the button.
         return ListPage::listHead(__('Arbeitsplätze', 'taxmod-label'), count($places), $explain)
             . ListPage::listBar('', buttons: $create)
-            . ListPage::table([[__('Arbeitsplatz', 'taxmod-label'), ''], [__('Verfügbare Drucker', 'taxmod-label'), ''], [__('Standarddrucker', 'taxmod-label'), ''], [__('Lagerort', 'taxmod-label'), '']], $body === ''
+            . ListPage::table([[__('Arbeitsplatz', 'taxmod-label'), ''], [__('Verfügbare Drucker', 'taxmod-label'), ''], [__('Standarddrucker', 'taxmod-label'), ''], [__('Plätze', 'taxmod-label'), '']], $body === ''
                 ? '<tr class="no-items"><td class="colspanchange" colspan="6">' . esc_html__('Nichts gefunden.', 'taxmod-label') . '</td></tr>' : $body);
     }
 

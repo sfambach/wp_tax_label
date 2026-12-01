@@ -278,9 +278,27 @@ final class CatalogTest extends TestCase
 
         $place = Workplace::from($s, $places, 500);
         self::assertNotNull($place);
-        self::assertSame(['Werkbank', [71, 70], 70, 3000], [$place->name, $place->printers, $place->defaultPrinter, $place->location]);
+        self::assertSame(['Werkbank', [71, 70], 70, [['place' => 3000, 'function' => 0]]], [$place->name, $place->printers, $place->defaultPrinter, $place->places], 'before D-1613\'s data job the one Lagerort is the only row');
         self::assertNull(Workplace::from($s, $places, 501), 'a deleted record is no workplace, without an error');
         self::assertNull(Workplace::from($s, $places, 0));
+    }
+
+    #[Test]
+    public function a_workplace_lists_its_places_with_a_function_and_refuses_a_place_twice_with_the_same(): void
+    {
+        $s      = Structure::fromArray(['nodes' => ['label_template' => 23, 'label_workplace' => 26, 'label_workplace_place' => 27], 'fields' => ['label' => 1, 'workplace_location' => 452, 'workplace_places' => 453, 'workplace_place_location' => 454, 'workplace_place_function' => 455]]);
+        $places = new Table([500 => [1 => ['EG'], 452 => ['3000'], 453 => ['900', '901', '902']], 501 => [1 => ['OG'], 453 => ['903']]]);
+        $rows   = new Table([900 => [454 => ['3000'], 455 => ['71']], 901 => [454 => ['3000'], 455 => ['72']], 902 => [454 => ['3001']], 903 => [455 => ['71']]]);
+
+        $eg = Workplace::from($s, $places, 500, $rows);
+        self::assertSame([['place' => 3000, 'function' => 71], ['place' => 3000, 'function' => 72], ['place' => 3001, 'function' => 0]], $eg?->places, 'the rows replace the one Lagerort');
+        self::assertSame([], Workplace::from($s, $places, 501, $rows)?->places, 'a row without a place is none');
+        self::assertSame([], $eg->placesTwice([3001 => 72]), 'the same place with different functions is allowed');
+
+        $twice = new Workplace(500, 'EG', [], 0, [['place' => 3000, 'function' => 71], ['place' => 3001, 'function' => 0], ['place' => 3000, 'function' => 71], ['place' => 3001, 'function' => 72]]);
+        self::assertSame([3000, 3001], $twice->placesTwice([3001 => 72]), 'an empty function counts as the place\'s first one');
+        self::assertSame(500, Workplace::holding($s, $places, 902));
+        self::assertNull(Workplace::holding($s, $places, 999));
     }
 
     private function withPrinters(bool $second = false): LabelCatalog
