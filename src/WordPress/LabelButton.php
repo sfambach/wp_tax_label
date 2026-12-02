@@ -315,7 +315,7 @@ final class LabelButton
         check_ajax_referer(self::ACTION, self::NONCE);
 
         $job   = absint(wp_unslash($_POST['job'] ?? 0));
-        $door  = new ModelDoor();
+        $door  = ModelDoor::shared();
         $found = $job > 0 && method_exists($door, 'printStatus') ? $door->printStatus($job) : null;
         if ($found === null) {
             wp_send_json_error(['message' => __('The print job is gone.', 'taxmod-label')], 404);

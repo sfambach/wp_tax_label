@@ -75,7 +75,7 @@ final class PostagePrint
             $printer = self::printer($wanted);
             ['pdf' => $pdf, 'format' => $format] = PostageLabel::pdf($picture, $printer);
             $delivery = ['roll' => $format->rollMm, 'queue' => $printer->queue, 'options' => $printer->optionsFor($format), 'retry' => $printer->retries ? 1 : 0, 'pause' => $printer->pauseSeconds];
-            $job = (new ModelDoor())->queuePrint($pdf, PostageLabel::FORMAT_KEY, '', $caption !== '' ? $caption : __('Porto', 'taxmod-label'), 1, $delivery);
+            $job = ModelDoor::shared()->queuePrint($pdf, PostageLabel::FORMAT_KEY, '', $caption !== '' ? $caption : __('Porto', 'taxmod-label'), 1, $delivery);
         } catch (LabelError $refused) {
             wp_send_json_error(['message' => ProblemWords::ofError($refused), 'browser' => $refused->reason === 'no_workplace_printer'], $refused->reason === 'no_workplace_printer' ? 409 : 400);
         }

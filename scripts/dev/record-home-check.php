@@ -35,7 +35,7 @@ if (! str_contains($wired, "add_filter('taxmod_record_home', RecordHome::answer(
 }
 
 // CD-7, measured 2026-11-29: asking the record's node here cost one read per row of a part list. The modeller hands the node along.
-if (! str_contains($home, 'int $own = 0') || ! str_contains($home, '$own > 0 ? $own : (int) ((new ModelDoor())->nodesOf([$record])')) {
+if (! str_contains($home, 'int $own = 0') || ! str_contains($home, '$own > 0 ? $own : (int) (ModelDoor::shared()->nodesOf([$record])')) {
     echo "FAIL src/WordPress/RecordHome.php: the record's own node is asked again although the modeller hands it along (CD-7)\n";
     $red++;
 }

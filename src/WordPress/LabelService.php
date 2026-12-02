@@ -96,8 +96,12 @@ final class LabelService
     /** @var array<int, list<string>>|null */
     private ?array $users = null;
 
-    public function __construct(private readonly ModelDoor $door = new ModelDoor())
+    private readonly ModelDoor $door;
+
+    /** D-1644 S1: the one door of the request unless a test hands in its own. */
+    public function __construct(?ModelDoor $door = null)
     {
+        $this->door = $door ?? ModelDoor::shared();
     }
 
     public function structure(): Structure
