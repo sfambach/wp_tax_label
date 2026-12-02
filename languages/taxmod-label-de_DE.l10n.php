@@ -23,6 +23,7 @@ return [
         'Print'                                                                      => 'Drucken',
         'Print a label'                                                              => 'Etikett drucken',
         'The label could not be printed.'                                            => 'Das Etikett konnte nicht gedruckt werden.',
+        'This page is out of date. Reload it and print again.'                       => 'Die Seite ist veraltet. Bitte neu laden und erneut drucken.',
         'The print job is gone.'                                                     => 'Der Druckauftrag ist weg.',
         'The print service is not set up.'                                           => 'Der Druckdienst ist nicht eingerichtet.',
         'This printer has no roll for this label.'                                   => 'Dieser Drucker hat keine Rolle für dieses Etikett.',
