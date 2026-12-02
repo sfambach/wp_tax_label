@@ -116,15 +116,15 @@
 	const ui = {};
 	const field = (label, control) => el('label', { class: 'tl-field' }, el('span', {}, label), control);
 
-	ui.name = el('input', { type: 'text', value: state.name, required: true, class: 'regular-text' });
-	ui.key = el('input', { type: 'text', value: state.key, pattern: '[A-Za-z0-9_\\-]+', size: 10 });
-	ui.node = el('select', {});
+	ui.name = el('input', { type: 'text', value: state.name, required: true, class: 'regular-text' }); // G20: Ausnahme Etiketten-Editor (Stefan 02.12.)
+	ui.key = el('input', { type: 'text', value: state.key, pattern: '[A-Za-z0-9_\\-]+', size: 10 }); // G20: Ausnahme Etiketten-Editor (Stefan 02.12.)
+	ui.node = el('select', {}); // G20: Ausnahme Etiketten-Editor (Stefan 02.12.)
 	(setup.categories || []).forEach((c) => ui.node.append(el('option', { value: c.node, selected: Number(c.node) === state.node }, c.name || T('ohne Kategorie'))));
-	ui.w = el('input', { type: 'number', min: 1, max: 500, step: 0.5, value: state.doc.label.w });
-	ui.h = el('input', { type: 'number', min: 1, max: 500, step: 0.5, value: state.doc.label.h });
-	ui.roll = el('input', { type: 'number', min: 0, max: 500, step: 1, value: state.doc.label.roll || '' });
-	ui.copies = el('input', { type: 'number', min: 1, max: 50, step: 1, value: state.doc.label.copies });
-	ui.dpi = el('select', {});
+	ui.w = el('input', { type: 'number', min: 1, max: 500, step: 0.5, value: state.doc.label.w }); // G20: Ausnahme Etiketten-Editor (Stefan 02.12.)
+	ui.h = el('input', { type: 'number', min: 1, max: 500, step: 0.5, value: state.doc.label.h }); // G20: Ausnahme Etiketten-Editor (Stefan 02.12.)
+	ui.roll = el('input', { type: 'number', min: 0, max: 500, step: 1, value: state.doc.label.roll || '' }); // G20: Ausnahme Etiketten-Editor (Stefan 02.12.)
+	ui.copies = el('input', { type: 'number', min: 1, max: 50, step: 1, value: state.doc.label.copies }); // G20: Ausnahme Etiketten-Editor (Stefan 02.12.)
+	ui.dpi = el('select', {}); // G20: Ausnahme Etiketten-Editor (Stefan 02.12.)
 	const dpis = new Map([[203, '203 dpi']]);
 	(setup.printers || []).forEach((p) => p.dpi && dpis.set(Number(p.dpi), p.dpi + ' dpi · ' + p.name));
 	[300, 600].forEach((d) => dpis.has(d) || dpis.set(d, d + ' dpi'));
@@ -138,7 +138,7 @@
 	ui.rotate = el('button', { type: 'button', class: 'button', title: T('Ansicht drehen (der Drucker dreht selbst)'), onclick: rotate }, '⟳ 90°');
 	ui.undo = el('button', { type: 'button', class: 'button', onclick: undo, title: T('Rückgängig') }, '↶');
 	ui.redo = el('button', { type: 'button', class: 'button', onclick: redo, title: T('Wiederherstellen') }, '↷');
-	ui.zoom = el('input', { type: 'range', min: 3, max: 20, step: 1, value: state.scale, title: T('Zoom'), oninput: () => { state.scale = Number(ui.zoom.value); layoutStage(); } });
+	ui.zoom = el('input', { type: 'range', min: 3, max: 20, step: 1, value: state.scale, title: T('Zoom'), oninput: () => { state.scale = Number(ui.zoom.value); layoutStage(); } }); // G20: Ausnahme Etiketten-Editor (Stefan 02.12.)
 	ui.status = el('span', { class: 'tl-status', role: 'status', 'aria-live': 'polite' });
 
 	let dragging = '';
@@ -165,7 +165,7 @@
 	});
 
 	ui.props = el('div', { class: 'tl-props' });
-	ui.json = el('textarea', { class: 'tl-json code', spellcheck: false, rows: 18, 'aria-label': T('Layout als JSON') });
+	ui.json = el('textarea', { class: 'tl-json code', spellcheck: false, rows: 18, 'aria-label': T('Layout als JSON') }); // G20: Ausnahme Etiketten-Editor (Stefan 02.12.)
 	ui.json.addEventListener('input', fromJson);
 	ui.problems = el('ul', { class: 'tl-problems' });
 
@@ -421,8 +421,8 @@
 				e[key] = value;
 			}
 		});
-		const number = (key, label, step, fallback) => field(label, el('input', { type: 'number', step: step || GRID, value: e[key] ?? '', placeholder: fallback ?? '', onchange: (ev) => set(key, ev.target.value === '' ? '' : Number(ev.target.value)) }));
-		const text = (key, label, hint) => field(label, el('input', { type: 'text', value: e[key] ?? '', placeholder: hint || '', onchange: (ev) => set(key, ev.target.value.trim()) }));
+		const number = (key, label, step, fallback) => field(label, el('input', { type: 'number', step: step || GRID, value: e[key] ?? '', placeholder: fallback ?? '', onchange: (ev) => set(key, ev.target.value === '' ? '' : Number(ev.target.value)) })); // G20: Ausnahme Etiketten-Editor (Stefan 02.12.)
+		const text = (key, label, hint) => field(label, el('input', { type: 'text', value: e[key] ?? '', placeholder: hint || '', onchange: (ev) => set(key, ev.target.value.trim()) })); // G20: Ausnahme Etiketten-Editor (Stefan 02.12.)
 		const check = (key, label, unset) => el('label', { class: 'tl-check' }, el('input', { type: 'checkbox', checked: unset ? e[key] !== false : !!e[key], onchange: (ev) => set(key, unset ? (ev.target.checked ? '' : false) : ev.target.checked) }), ' ' + label);
 		const rows = [
 			el('h3', {}, sprintf(T('Element %1$d: %2$s'), i + 1, TYPES[e.type] ? TYPES[e.type].label : e.type)),
@@ -432,9 +432,9 @@
 			rows.push(el('div', { class: 'tl-row' }, text('field', T('Feld'), 'title|name'), e.type === 'text' ? text('text', T('Fester Text')) : '', text('example', T('Beispielwert'))));
 		}
 		if (e.type === 'text') {
-			const fit = el('select', { onchange: (ev) => set('fit', ev.target.value === 'shrink' ? '' : ev.target.value) });
+			const fit = el('select', { onchange: (ev) => set('fit', ev.target.value === 'shrink' ? '' : ev.target.value) }); // G20: Ausnahme Etiketten-Editor (Stefan 02.12.)
 			[['shrink', T('an Rahmen anpassen')], ['grow-down', T('erweitern nach unten')], ['grow-right', T('erweitern nach rechts')]].forEach(([v, l]) => fit.append(el('option', { value: v, selected: (e.fit || 'shrink') === v }, l)));
-			const align = el('select', { onchange: (ev) => change(() => { delete e.center; delete e.right; if (ev.target.value) { e[ev.target.value] = true; } }) });
+			const align = el('select', { onchange: (ev) => change(() => { delete e.center; delete e.right; if (ev.target.value) { e[ev.target.value] = true; } }) }); // G20: Ausnahme Etiketten-Editor (Stefan 02.12.)
 			[['', T('links')], ['center', T('mittig')], ['right', T('rechts')]].forEach(([v, l]) => align.append(el('option', { value: v, selected: v === '' ? !e.center && !e.right : !!e[v] }, l)));
 			rows.push(el('div', { class: 'tl-row' }, number('pt', T('Schrift (pt)'), 0.5, '12'), number('lines', T('Zeilen'), 1, '1'), field(T('Passen'), fit), field(T('Ausrichtung'), align)));
 			rows.push(el('div', { class: 'tl-row' }, check('bold', T('fett')), check('bottom', T('unten bündig')), check('short', T('Kurzform (24k, 4n7)'))));

@@ -550,7 +550,7 @@ final class LabelButton
             return null;
         }
         $chosen   = (int) ($template['chosen'] ?? array_key_first($choices));
-        $labels   = '';
+        $labels   = [];
         // ⚠️ *His wish 2026-11-06 «druck button pro positon»: a list draws one dialog per row, so the record's own words are read
         // when the label is printed, not when the dialog is drawn — no query per row (CD-7).*
         $record   = absint($template['record'] ?? 0);
@@ -579,13 +579,13 @@ final class LabelButton
             if ($word === '') {
                 continue;
             }
-            $labels .= '<option value="' . (int) $id . '"' . selected((int) $id, $chosen, false) . '>' . esc_html($word) . '</option>';
+            $labels[(int) $id] = $word;
             // D-1199: the texts a label may print in one of its fields, one per choice in the dialog — the module fills them.
             foreach (self::variantsOf($choice) as $key => $variant) {
                 $hidden .= '<input type="hidden" name="variants[' . (int) $id . '][' . esc_attr($key) . ']" value="' . esc_attr($variant['text']) . '">';
             }
         }
-        if ($labels === '') {
+        if ($labels === []) {
             return null;
         }
 
@@ -596,7 +596,7 @@ final class LabelButton
 
         $html = self::wrongRoll(is_array($choices[$chosen] ?? null) ? $choices[$chosen] : [], $chosen, $printers)
             . '<label style="display:block;margin-bottom:.5em"><span style="display:block;font-weight:600">' . esc_html__('Etikett', 'taxmod-label') . '</span>'
-            . '<select name="choice" data-taxmod-label-choice>' . $labels . '</select>'
+            . SelectMarkup::of('choice', $labels, (string) $chosen, false, attributes: ['data-taxmod-label-choice' => ''])
             // D-1284: the module says where the preselected label comes from (a Bauform, a group), shown beneath the choice.
             . self::origin($template)
             . '</label>'
