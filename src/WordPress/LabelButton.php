@@ -144,6 +144,11 @@ final class LabelButton
         if (! current_user_can(\Taxmod\WordPress\Rights::VIEW)) {
             self::fail(esc_html__('You cannot print labels.', 'taxmod-label'), 403, ['taxmod_ajax' => $_POST['taxmod_ajax'] ?? '']);
         }
+        // A page open longer than a nonce lives (or one from before a new login) answers in words, not with WordPress's HTML
+        // page the dialog cannot read, and hands over a fresh nonce so the dialog sends the same job once more by itself.
+        if (! empty($_POST['taxmod_ajax']) && wp_verify_nonce(sanitize_text_field(wp_unslash((string) ($_POST[self::NONCE] ?? ''))), self::ACTION) === false) {
+            wp_send_json_error(['message' => __('This page is out of date. Reload it and print again.', 'taxmod-label'), 'nonce' => wp_create_nonce(self::ACTION)], 403);
+        }
         check_admin_referer(self::ACTION, self::NONCE);
 
         $post = wp_unslash($_POST);
@@ -718,13 +723,15 @@ final class LabelButton
             . 'var nn=f.querySelector("input[name=' . self::NONCE . ']");if(nn){d.append(' . wp_json_encode(self::NONCE) . ',nn.value);}'
             . 'fetch(' . wp_json_encode(admin_url('admin-ajax.php')) . ',{method:"POST",body:d,credentials:"same-origin"}).then(function(r){return r.json();}).then(function(j){'
             . 'if(!j||!j.success){return;}if(j.data.done){say(j.data.message,!!j.data.ok);return;}if(j.data.waiting&&j.data.waiting!==f.dataset.waiting){f.dataset.waiting=j.data.waiting;say(j.data.waiting,false);}watch(f,job,n+1);}).catch(function(){});},3000);}'
+            . 'function send(f,b,data,again){var st=0;'
+            . 'fetch(f.getAttribute("action"),{method:"POST",body:data,credentials:"same-origin"}).then(function(r){st=r.status;return r.json();}).then(function(j){'
+            . 'if(j&&!j.success&&j.data&&j.data.nonce&&again){document.querySelectorAll("input[name=' . self::NONCE . ']").forEach(function(n){n.value=j.data.nonce;});data.set(' . wp_json_encode(self::NONCE) . ',j.data.nonce);send(f,b,data,false);return;}'
+            . 'say((j&&j.data&&j.data.message)||' . wp_json_encode(__('The label could not be printed.', 'taxmod-label')) . ',!!(j&&j.success));'
+            . 'if(j&&j.success){var sw=f.querySelector(".taxmod-dialog-switch");if(sw){sw.checked=false;}if(j.data.job){watch(f,j.data.job,0);}}b.disabled=false;})'
+            . '.catch(function(){say(' . wp_json_encode(__('The label could not be printed.', 'taxmod-label')) . '+(st?" (HTTP "+st+")":""),false);b.disabled=false;});}'
             . 'document.addEventListener("submit",function(e){var f=e.target,b=e.submitter;if(!f||!b||b.name!=="how"||b.value!=="service"){return;}'
             . 'var a=f.querySelector("input[name=action]");if(!a||a.value!==' . wp_json_encode(self::ACTION) . '||!window.fetch||!window.FormData){return;}'
-            . 'e.preventDefault();var data=new FormData(f);data.append("how","service");data.append("taxmod_ajax","1");b.disabled=true;'
-            . 'fetch(f.getAttribute("action"),{method:"POST",body:data,credentials:"same-origin"}).then(function(r){return r.json();}).then(function(j){'
-            . 'say((j&&j.data&&j.data.message)||' . wp_json_encode(__('The label could not be printed.', 'taxmod-label')) . ',!!(j&&j.success));'
-            . 'if(j&&j.success){var sw=f.querySelector(".taxmod-dialog-switch");if(sw){sw.checked=false;}if(j.data.job){watch(f,j.data.job,0);}}})'
-            . '.catch(function(){say(' . wp_json_encode(__('The label could not be printed.', 'taxmod-label')) . ',false);}).then(function(){b.disabled=false;});},true);})();</script>';
+            . 'e.preventDefault();var data=new FormData(f);data.append("how","service");data.append("taxmod_ajax","1");b.disabled=true;send(f,b,data,true);},true);})();</script>';
     }
 
     public static function previewShown(): bool
