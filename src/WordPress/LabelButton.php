@@ -111,8 +111,8 @@ final class LabelButton
             . ($service ? '' : '<span class="description" style="display:block;margin-top:.5em">' . esc_html__('No print service set up: the label opens as PDF to print from the browser.', 'taxmod-label') . '</span>'),
             self::previewBox());
 
-        $foot = ($service ? '<button type="submit" class="button button-primary" name="how" value="service">' . esc_html__('Print', 'taxmod-label') . '</button>' : '')
-            . '<button type="submit" class="button' . ($service ? '' : ' button-primary') . '" name="how" value="pdf" formtarget="_blank">' . esc_html__('Open as PDF', 'taxmod-label') . '</button>';
+        $foot = ($service ? ListPage::button(__('Print', 'taxmod-label'), '', true, 'how', 'service') : '')
+            . ListPage::button(__('Open as PDF', 'taxmod-label'), '', ! $service, 'how', 'pdf', attributes: ['formtarget' => '_blank']);
 
         return '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" style="display:inline">'
             . '<input type="hidden" name="action" value="' . esc_attr(self::ACTION) . '">'
@@ -521,7 +521,7 @@ final class LabelButton
             : ($caption !== '' ? $caption : __('Das Bild, so groß wie es aufs Etikett passt. Ohne Drucker druckt der Browser.', 'taxmod-label'));
         $options = self::printerField($printers)
             . '<span class="description" style="display:block">' . esc_html($text) . '</span>';
-        $foot = '<button type="button" class="button button-primary" data-taxmod-label62-send>' . esc_html__('Drucken', 'taxmod-label') . '</button>';
+        $foot = ListPage::button(__('Drucken', 'taxmod-label'), primary: true, attributes: ['data-taxmod-label62-send' => ''], action: 'label62-send');
 
         return \Taxmod\Core\Renderer\DialogMarkup::of(
             'taxmod-label62-dialog',

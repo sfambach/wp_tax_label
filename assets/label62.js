@@ -571,15 +571,20 @@
 		}
 
 		event.preventDefault();
+		// D-1661: a shared button is locked by the modeller's live.js from the click until `taxmod:done`; an older one locks here.
+		var done = function () {
+			button.disabled = false;
+			button.dispatchEvent(new CustomEvent('taxmod:done', { bubbles: true }));
+		};
+
 		pick().then(function (file) {
 			if (!file) {
+				done();
 				return;
 			}
 
 			button.disabled = true;
-			run(file, button.getAttribute('data-taxmod-label62-pick'), { cutMarks: button.hasAttribute('data-taxmod-label62-cut-marks') }).finally(function () {
-				button.disabled = false;
-			});
+			run(file, button.getAttribute('data-taxmod-label62-pick'), { cutMarks: button.hasAttribute('data-taxmod-label62-cut-marks') }).finally(done);
 		});
 	});
 }());
