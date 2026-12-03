@@ -100,21 +100,21 @@ final class LabelButton
         // His wish 2026-11-07: «vorschaubild im druckdialog nach rechts zumindest für desktop» — options left, preview right; on a
         // narrow screen the preview stays below (assets/admin.css).
         $body = self::panel(($noRule ? self::noRule() : '') . ($chooser !== null ? $chooser['html'] : ($filled === null
-                ? '<label style="display:block;margin-bottom:.5em"><span style="display:block;font-weight:600">' . esc_html__('Format', 'taxmod-label') . '</span>'
+                ? '<label class="taxmod-stacked"><span class="taxmod-stacked-name">' . esc_html__('Format', 'taxmod-label') . '</span>'
                     . SelectMarkup::of('format', $options, $default, false) . '</label>'
-                : '<span style="display:block;margin-bottom:.5em"><span style="display:block;font-weight:600">' . esc_html__('Vorlage', 'taxmod-label') . '</span>'
+                : '<span class="taxmod-stacked"><span class="taxmod-stacked-name">' . esc_html__('Vorlage', 'taxmod-label') . '</span>'
                     . esc_html(trim($filled->templateName . ' · ' . self::size($filled->format) . ($filled->printer === null ? '' : ' · ' . ($filled->printer->name !== '' ? $filled->printer->name : $filled->printer->queue)), ' ·')) . '</span>'))
             // D-1152, his word 2026-11-04: «Bei etikett druck anzahl mit aufnehmen» — the module says how many to start with.
-            . '<label style="display:block;margin-bottom:.5em"><span style="display:block;font-weight:600">' . esc_html__('Anzahl', 'taxmod-label') . '</span>'
+            . '<label class="taxmod-stacked"><span class="taxmod-stacked-name">' . esc_html__('Anzahl', 'taxmod-label') . '</span>'
             . \Taxmod\WordPress\Draw\DialogNumber::input('copies', self::copies($copies), 1, self::MAX_COPIES) . '</label>'
-            . '<span style="display:block">' . esc_html($label->code . ' · ' . $label->title . ($label->subtitle === '' ? '' : ' · ' . $label->subtitle)) . '</span>'
-            . ($service ? '' : '<span class="description" style="display:block;margin-top:.5em">' . esc_html__('No print service set up: the label opens as PDF to print from the browser.', 'taxmod-label') . '</span>'),
+            . '<span class="taxmod-block">' . esc_html($label->code . ' · ' . $label->title . ($label->subtitle === '' ? '' : ' · ' . $label->subtitle)) . '</span>'
+            . ($service ? '' : '<span class="description taxmod-block-note">' . esc_html__('No print service set up: the label opens as PDF to print from the browser.', 'taxmod-label') . '</span>'),
             self::previewBox());
 
         $foot = ($service ? ListPage::button(__('Print', 'taxmod-label'), '', true, 'how', 'service') : '')
             . ListPage::button(__('Open as PDF', 'taxmod-label'), '', ! $service, 'how', 'pdf', attributes: ['formtarget' => '_blank']);
 
-        return '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" style="display:inline">'
+        return '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" class="taxmod-inline">'
             . '<input type="hidden" name="action" value="' . esc_attr(self::ACTION) . '">'
             . wp_nonce_field(self::ACTION, self::NONCE, true, false)
             . '<input type="hidden" name="code" value="' . esc_attr($label->code) . '">'
@@ -127,7 +127,7 @@ final class LabelButton
                 // D-1230: the printer instead of the word, in every module that asks for this button.
                 ListPage::icon(ListPage::ICON_PRINT, __('Etikett drucken', 'taxmod-label')),
                 esc_html__('Print a label', 'taxmod-label'),
-                '<span class="taxmod-dialog-body" style="display:block;padding:.75em 1em;white-space:normal;text-align:left">' . $body . '</span>',
+                '<span class="taxmod-dialog-body taxmod-dialog-body-text">' . $body . '</span>',
                 $foot,
                 // Live-Check 7 (21.11.2026): the opener is a square like every other row button (D-1511 rule 3), 51 px were 32.
                 'button taxmod-square taxmod-dialog-open',
@@ -502,7 +502,7 @@ final class LabelButton
                 . esc_html(trim((string) ($printer['name'] ?? '') . ' · ' . (string) ($printer['roll_name'] ?? ''), ' ·')) . '</option>';
         }
 
-        return '<label style="display:block;margin-bottom:.5em"><span style="display:block;font-weight:600">' . esc_html__('Drucker', 'taxmod-label') . '</span>'
+        return '<label class="taxmod-stacked"><span class="taxmod-stacked-name">' . esc_html__('Drucker', 'taxmod-label') . '</span>'
             . '<select name="printer" data-taxmod-label-printer>' . $options . '</select></label>';
     }
 
@@ -520,14 +520,14 @@ final class LabelButton
         $text    = $title === '' ? __('62-mm-Etikett, 100 mm lang, so groß wie die Marke passt. Ohne Drucker druckt der Browser.', 'taxmod-label')
             : ($caption !== '' ? $caption : __('Das Bild, so groß wie es aufs Etikett passt. Ohne Drucker druckt der Browser.', 'taxmod-label'));
         $options = self::printerField($printers)
-            . '<span class="description" style="display:block">' . esc_html($text) . '</span>';
+            . '<span class="description taxmod-block">' . esc_html($text) . '</span>';
         $foot = ListPage::button(__('Drucken', 'taxmod-label'), primary: true, attributes: ['data-taxmod-label62-send' => ''], action: 'label62-send');
 
         return \Taxmod\Core\Renderer\DialogMarkup::of(
             'taxmod-label62-dialog',
             '',
             esc_html($heading),
-            '<span class="taxmod-dialog-body" style="display:block;padding:.75em 1em;white-space:normal;text-align:left">' . self::panel($options, self::previewBox(true)) . '</span>',
+            '<span class="taxmod-dialog-body taxmod-dialog-body-text">' . self::panel($options, self::previewBox(true)) . '</span>',
             $foot,
             'hidden',
             '',
@@ -668,8 +668,13 @@ final class LabelButton
             return '';
         }
 
+<<<<<<< HEAD
         return '<span class="description" style="display:block">' . ($rule > 0
             ? self::link(Admin\PrintRulesSetup::url($rule), $text)
+=======
+        return '<span class="description taxmod-block">' . ($rule > 0
+            ? '<a href="' . esc_url(Admin\PrintRulesSetup::url($rule)) . '" target="_blank" rel="noopener">' . esc_html($text) . '</a>'
+>>>>>>> origin/main
             : esc_html($text)) . '</span>';
     }
 
@@ -709,7 +714,7 @@ final class LabelButton
         $words  = array_map(static fn (array $option): string => (string) $option['name'], $options);
 
         return '<input type="hidden" name="variant_field" value="' . esc_attr($field) . '">'
-            . '<label style="display:block;margin-bottom:.5em"><span style="display:block;font-weight:600">' . esc_html((string) ($template['variants']['label'] ?? $field)) . '</span>'
+            . '<label class="taxmod-stacked"><span class="taxmod-stacked-name">' . esc_html((string) ($template['variants']['label'] ?? $field)) . '</span>'
             . SelectMarkup::of('variant', $words, $chosen, false) . '</label>';
     }
 
@@ -761,13 +766,13 @@ final class LabelButton
         }
         // D-1517: a postage label's preview is the picture the browser cropped (label62.js fills it), not a PDF from here.
         if ($picture) {
-            return '<span class="taxmod-label-dialog-preview"><span style="display:block;font-weight:600">' . esc_html__('Vorschau', 'taxmod-label') . '</span>'
-                . '<span data-taxmod-label62-preview style="display:block"></span></span>';
+            return '<span class="taxmod-label-dialog-preview"><span class="taxmod-stacked-name">' . esc_html__('Vorschau', 'taxmod-label') . '</span>'
+                . '<span data-taxmod-label62-preview class="taxmod-block"></span></span>';
         }
 
-        return '<span class="taxmod-label-dialog-preview" data-taxmod-label-preview><span style="display:block;font-weight:600">' . esc_html__('Vorschau', 'taxmod-label') . '</span>'
-            . '<iframe title="' . esc_attr__('Label preview', 'taxmod-label') . '" style="display:block;width:100%;height:320px;border:1px solid #c3c4c7;background:#fff"></iframe>'
-            . '<span class="description" data-taxmod-label-preview-note style="display:block"></span></span>'
+        return '<span class="taxmod-label-dialog-preview" data-taxmod-label-preview><span class="taxmod-stacked-name">' . esc_html__('Vorschau', 'taxmod-label') . '</span>'
+            . '<iframe title="' . esc_attr__('Label preview', 'taxmod-label') . '" class="taxmod-label-preview-sheet"></iframe>'
+            . '<span class="description taxmod-block" data-taxmod-label-preview-note></span></span>'
             . self::previewScript();
     }
 

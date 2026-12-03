@@ -116,7 +116,7 @@ final class LabelsPage
                 . ($label['complete'] ? '' : ' <span class="description">' . esc_html__('(unvollständig)', 'taxmod-label') . '</span>') . '</td>'
                 . '<td>' . esc_html($label['width'] > 0 ? ListPage::number($label['width']) . ' × ' . ListPage::number($label['height']) . ' mm' . ($label['key'] === '' ? '' : ' · ' . $label['key']) : '—') . '</td>'
                 . '<td>' . esc_html(implode(', ', $used) ?: '—') . '</td>'
-                . '<td style="text-align:right;white-space:nowrap">'
+                . '<td class="taxmod-right taxmod-nowrap">'
                 . ListPage::iconLink(ListPage::ICON_COPY, __('Kopieren', 'taxmod-label'), self::url(['kopie' => $id])) . ' '
                 . ($used === [] ? $this->removeDialog($id, (string) $label['name']) . ' ' : '')
                 . ListPage::iconButton('visibility', __('Öffnen', 'taxmod-label'), $link) . '</td></tr>';
@@ -141,7 +141,7 @@ final class LabelsPage
     {
         $body = '<p>' . esc_html(sprintf(/* translators: %s: label name */ __('«%s» löschen? Es verschwindet auch aus den Rollen, die es erlauben.', 'taxmod-label'), $name)) . '</p>';
 
-        return '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" style="display:inline">'
+        return '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" class="taxmod-inline">'
             . '<input type="hidden" name="action" value="' . esc_attr(self::ACTION) . '"><input type="hidden" name="id" value="' . esc_attr((string) $id) . '">'
             . wp_nonce_field(self::ACTION, '_wpnonce', true, false)
             . ListPage::dialogAction('taxmod-label-remove-' . $id, __('Löschen', 'taxmod-label'), __('Etikett löschen', 'taxmod-label'), $body, 'do', 'remove', __('Löschen', 'taxmod-label'), '', ListPage::ICON_DELETE)
@@ -169,7 +169,7 @@ final class LabelsPage
         $title = (int) $label['id'] > 0 ? (string) $label['name'] : __('Neues Etikett', 'taxmod-label');
 
         return '<p><a href="' . esc_url(self::url()) . '">' . esc_html__('← alle Etiketten', 'taxmod-label') . '</a></p>'
-            . '<h2>' . esc_html($title) . ((int) $label['id'] > 0 ? ' <span class="description" style="font-weight:normal">· Id: ' . esc_html((string) $label['id']) . '</span>' : '') . '</h2>'
+            . '<h2>' . esc_html($title) . ((int) $label['id'] > 0 ? ' <span class="description taxmod-normal-weight">· Id: ' . esc_html((string) $label['id']) . '</span>' : '') . '</h2>'
             . '<div id="taxmod-label-editor" class="taxmod-label-editor" data-setup="' . esc_attr((string) wp_json_encode($setup, JSON_UNESCAPED_UNICODE)) . '">'
             . '<noscript><p>' . esc_html__('Der Editor braucht JavaScript.', 'taxmod-label') . '</p></noscript></div>';
     }

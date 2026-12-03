@@ -78,12 +78,12 @@ final class WorkplacesPage
                 // Stefan 20.11. 18:21: «der gewählte Standarddrucker und der Platz … ganz nett zu sehen».
                 . '<td>' . esc_html($place->defaultPrinter > 0 ? ($printers[$place->defaultPrinter] ?? '#' . $place->defaultPrinter) : '—') . '</td>'
                 . '<td>' . esc_html(implode(', ', array_map(static fn (array $row): string => ($sites[$row['place']] ?? '#' . $row['place']) . ($row['function'] > 0 ? ' (' . ($roles[$row['function']] ?? '#' . $row['function']) . ')' : ''), $place->places)) ?: '—') . '</td>'
-                . '<td style="text-align:right">' . ListPage::openButton(self::url(['satz' => $place->id])) . '</td></tr>';
+                . '<td class="taxmod-right">' . ListPage::openButton(self::url(['satz' => $place->id])) . '</td></tr>';
         }
-        $create = '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" style="display:inline">'
+        $create = '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" class="taxmod-inline">'
             . '<input type="hidden" name="action" value="' . esc_attr(self::ACTION) . '">' . wp_nonce_field(self::ACTION, '_wpnonce', true, false)
             . ListPage::dialogAction('taxmod-label-new-workplace', __('Neuer Arbeitsplatz', 'taxmod-label'), __('Neuer Arbeitsplatz', 'taxmod-label'),
-                '<label style="display:block">' . esc_html__('Name', 'taxmod-label') . '<br>' . ListPage::field(InputKind::Line, 'name', '', ['required' => true]) . '</label>',
+                '<label class="taxmod-block">' . esc_html__('Name', 'taxmod-label') . '<br>' . ListPage::field(InputKind::Line, 'name', '', ['required' => true]) . '</label>',
                 'do', 'create', __('Anlegen', 'taxmod-label'))
             . '</form>';
 
@@ -141,7 +141,7 @@ final class WorkplacesPage
         $rows      = '';
         foreach ($printers as $id => $printer) {
             $labels = implode(', ', array_unique(array_map(static fn (int $t): string => (string) ($catalog->get($t)['name'] ?? '#' . $t), $printer['allows'] ?? [])));
-            $rows  .= '<tr><th scope="row" style="width:14em">' . esc_html(($id === $workplace?->defaultPrinter ? '★ ' : '') . (string) ($printer['name'] ?? '#' . $id)) . '</th>'
+            $rows  .= '<tr><th scope="row" class="taxmod-width-14em">' . esc_html(($id === $workplace?->defaultPrinter ? '★ ' : '') . (string) ($printer['name'] ?? '#' . $id)) . '</th>'
                 . '<td>' . esc_html((string) ($printer['roll_name'] ?? '') ?: '—') . '<br><span class="description">' . esc_html($labels ?: __('keine Etiketten', 'taxmod-label')) . '</span></td></tr>';
         }
 
