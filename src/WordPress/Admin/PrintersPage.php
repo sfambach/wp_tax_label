@@ -276,7 +276,7 @@ final class PrintersPage
         return '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" style="display:inline">'
             . '<input type="hidden" name="action" value="' . esc_attr(self::ACTION) . '"><input type="hidden" name="printer" value="' . esc_attr((string) $printer) . '">'
             . '<input type="hidden" name="on" value="' . ($on ? '0' : '1') . '">' . wp_nonce_field(self::ACTION, '_wpnonce', true, false)
-            . '<button type="submit" name="do" value="active" class="button-link" role="switch" aria-checked="' . ($on ? 'true' : 'false') . '" title="' . esc_attr($title) . '" aria-label="' . esc_attr($title) . '">'
+            . '<button type="submit" name="do" value="active" class="button-link" role="switch" aria-checked="' . ($on ? 'true' : 'false') . '" title="' . esc_attr($title) . '" aria-label="' . esc_attr($title) . '">' // G20: Schalter (role=switch), kein Knopf, Etiketten
             . ToggleMarkup::track($on) . '</button></form>';
     }
 
