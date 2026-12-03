@@ -28,14 +28,15 @@ final class SvgCanvas implements Canvas
         }
     }
 
-    public function text(float $xMm, float $baselineMm, string $text, float $sizePt, bool $bold = false): void
+    public function text(float $xMm, float $baselineMm, string $text, float $sizePt, bool $bold = false, int $turn = 0): void
     {
         $this->body .= sprintf(
-            '<text x="%s" y="%s" font-size="%s" font-family="Helvetica, Arial, sans-serif"%s xml:space="preserve">%s</text>',
+            '<text x="%s" y="%s" font-size="%s" font-family="Helvetica, Arial, sans-serif"%s%s xml:space="preserve">%s</text>',
             self::n($xMm),
             self::n($baselineMm),
             self::n(PdfDocument::pointsToMm($sizePt)),
             $bold ? ' font-weight="bold"' : '',
+            $turn === 0 ? '' : sprintf(' transform="rotate(%d %s %s)"', $turn, self::n($xMm), self::n($baselineMm)),
             htmlspecialchars($text, ENT_XML1 | ENT_QUOTES, 'UTF-8'),
         );
     }

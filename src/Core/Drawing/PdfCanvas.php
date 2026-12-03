@@ -20,9 +20,9 @@ final class PdfCanvas implements Canvas
         $this->pdf->rectangles($rectangles);
     }
 
-    public function text(float $xMm, float $baselineMm, string $text, float $sizePt, bool $bold = false): void
+    public function text(float $xMm, float $baselineMm, string $text, float $sizePt, bool $bold = false, int $turn = 0): void
     {
-        $this->pdf->text($xMm, $baselineMm, $text, $sizePt, $bold);
+        $this->pdf->text($xMm, $baselineMm, $text, $sizePt, $bold, $turn);
     }
 
     public function picture(float $xMm, float $yMm, float $widthMm, float $heightMm, Picture $picture): void

@@ -14,7 +14,8 @@ interface Canvas
     /** @param list<array{0: float, 1: float, 2: float, 3: float}> $rectangles x, y, width, height, filled black */
     public function rectangles(array $rectangles): void;
 
-    public function text(float $xMm, float $baselineMm, string $text, float $sizePt, bool $bold = false): void;
+    /** $turn: degrees clockwise about the start of the baseline. */
+    public function text(float $xMm, float $baselineMm, string $text, float $sizePt, bool $bold = false, int $turn = 0): void;
 
     public function picture(float $xMm, float $yMm, float $widthMm, float $heightMm, Picture $picture): void;
 }
