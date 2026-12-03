@@ -2,6 +2,7 @@
 
 namespace TaxmodLabel\Core;
 
+use Taxmod\Core\Renderer\DecimalText;
 use TaxmodLabel\Core\Drawing\Resolution;
 
 /**
@@ -132,7 +133,7 @@ final class LabelPrinter
             }
             return $out;
         };
-        $mm   = static fn (string $key): float => is_numeric(str_replace(',', '.', (string) ($raw[$key] ?? ''))) ? max(0.0, (float) str_replace(',', '.', (string) $raw[$key])) : 0.0;
+        $mm   = static fn (string $key): float => max(0.0, (float) DecimalText::typed((string) ($raw[$key] ?? '')));
         $yes  = static fn (mixed $given): bool => $given === true || $given === 1 || in_array(strtolower((string) $given), ['1', 'true', 'ja', 'yes'], true);
         $turn = $raw['turn'] ?? false;
 
