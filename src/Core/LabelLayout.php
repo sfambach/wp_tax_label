@@ -20,7 +20,9 @@ namespace TaxmodLabel\Core;
  */
 final class LabelLayout
 {
-    private const ALIASES = ['typ' => 'type', 'feld' => 'field', 'b' => 'w', 'fett' => 'bold', 'zeilen' => 'lines', 'unten' => 'bottom', 'beispiel' => 'example', 'kurz' => 'short', 'mitte' => 'center', 'rechts' => 'right', 'linie' => 'line', 'rahmen' => 'rect', 'bild' => 'image', 'anpassen' => 'fit'];
+    private const ALIASES = ['typ' => 'type', 'feld' => 'field', 'b' => 'w', 'fett' => 'bold', 'zeilen' => 'lines', 'unten' => 'bottom', 'beispiel' => 'example', 'kurz' => 'short', 'mitte' => 'center', 'rechts' => 'right', 'linie' => 'line', 'rahmen' => 'rect', 'bild' => 'image', 'anpassen' => 'fit', 'beschriftung' => 'caption', 'drehen' => 'turn', 'rotate' => 'turn'];
+    /** D-1686: the sides of a caption in the words of the first sketch. */
+    private const SIDES = ['unten' => 'bottom', 'oben' => 'top', 'links' => 'left', 'rechts' => 'right'];
 
     /** @param list<LabelElement> $elements */
     public function __construct(public readonly array $elements, public readonly ?LabelSettings $settings = null)
@@ -172,6 +174,7 @@ final class LabelLayout
         $height = $number_('h', in_array($type, LabelElement::MATRIX_CODES, true) ? $width : 0.0);
         $fit    = $text('fit');
         $media  = (int) preg_replace('/^media:/', '', $text('media'));
+        $side   = self::SIDES[$text('caption')] ?? $text('caption');
 
         $element = new LabelElement(
             $type,
@@ -194,6 +197,8 @@ final class LabelLayout
             human: $flag('human', true),
             media: max(0, $media),
             anyShape: $text('shape') === 'any',
+            caption: in_array($side, LabelElement::CAPTIONS, true) ? $side : '',
+            turn: in_array((int) $number_('turn'), LabelElement::TURNS, true) && (float) (int) $number_('turn') === $number_('turn') ? (int) $number_('turn') : 0,
         );
 
         $problems = [];
@@ -202,6 +207,12 @@ final class LabelLayout
         }
         if ($element->readsValue() && $element->text === '' && $element->alternatives() === []) {
             $problems[] = new Problem(Problem::NEEDS_FIELD, $number);
+        }
+        if ($side !== '' && (! $element->isCode() || ! in_array($side, LabelElement::CAPTIONS, true))) {
+            $problems[] = new Problem(Problem::BAD_CAPTION, $number);
+        }
+        if (array_key_exists('turn', $e) && ($type !== LabelElement::TEXT || ! in_array($number_('turn', -1.0), array_map('floatval', LabelElement::TURNS), true))) {
+            $problems[] = new Problem(Problem::BAD_TURN, $number);
         }
         if ($type === LabelElement::IMAGE && $element->media === 0) {
             $problems[] = new Problem(Problem::NEEDS_MEDIA, $number);

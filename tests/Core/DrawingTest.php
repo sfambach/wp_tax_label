@@ -132,4 +132,50 @@ final class DrawingTest extends TestCase
         [$svg] = LabelDocument::svg(20, 10, $layout, []);
         self::assertSame(4, substr_count($svg, 'z'));
     }
+
+    /** D-1686: the code's value written on the chosen side — kept in the JSON, drawn there, and a wrong side is an error. */
+    public function testACaptionSitsOnItsSide(): void
+    {
+        $json = '[{"type":"qr","field":"code","x":18,"y":10,"w":26,"h":30,"pt":10,"caption":"unten"}]';
+        $layout = LabelLayout::fromJson($json);
+        self::assertSame('bottom', $layout->elements[0]->toArray()['caption']);
+        [$svg, $problems] = LabelDocument::svg(62, 62, $layout, ['code' => 'K-116236']);
+        self::assertFalse(Problem::hasError($problems));
+        self::assertMatchesRegularExpression('/<text x="([\d.]+)" y="([\d.]+)"[^>]*>K-116236</', $svg);
+        preg_match('/<text x="([\d.]+)" y="([\d.]+)"/', $svg, $m);
+        self::assertGreaterThan(33.0, (float) $m[2], 'below the printed symbol, in its quiet zone');
+        self::assertEqualsWithDelta(31.0, (float) $m[1] + \TaxmodLabel\Core\Pdf\PdfDocument::textWidthMm('K-116236', 10.0) / 2, 0.1, 'centred under it');
+
+        foreach (['top', 'left', 'right'] as $side) {
+            [$svg, $problems] = LabelDocument::svg(62, 62, LabelLayout::fromJson(str_replace('unten', $side, $json)), ['code' => 'K-116236']);
+            self::assertFalse(Problem::hasError($problems), $side);
+            self::assertStringContainsString('>K-116236</text>', $svg, $side);
+        }
+        [$bars] = LabelDocument::svg(62, 62, LabelLayout::fromJson('[{"type":"code128","field":"code","x":2,"y":2,"w":58,"h":20,"caption":"top"}]'), ['code' => 'K-1']);
+        self::assertSame(1, substr_count($bars, '<text'), 'the caption replaces the digits under the bars');
+
+        [, $wrong] = LabelLayout::parse('[{"type":"text","field":"a","x":0,"y":0,"w":5,"h":5,"caption":"bottom"},{"type":"qr","field":"code","x":0,"y":0,"w":5,"caption":"mitte"}]');
+        self::assertSame([Problem::BAD_CAPTION, Problem::BAD_CAPTION], array_map(static fn (Problem $p): string => $p->code, $wrong));
+    }
+
+    /** D-1687: «zentriert an den rechten Rand» — a text turned clockwise, centred along the box's height, kept in the JSON. */
+    public function testATurnedTextRunsDownItsBox(): void
+    {
+        $layout = LabelLayout::fromJson('[{"type":"text","field":"ort","x":54,"y":2,"w":5,"h":58,"pt":8.5,"center":true,"drehen":90}]');
+        self::assertSame(90, $layout->elements[0]->toArray()['turn']);
+        [$svg, $problems] = LabelDocument::svg(62, 62, $layout, ['ort' => 'EG › Regal 1 › Fach 6']);
+        self::assertSame([], $problems);
+        preg_match('/<text x="([\d.]+)" y="([\d.]+)"[^>]*transform="rotate\(90 ([\d.]+) ([\d.]+)\)"/', $svg, $m);
+        self::assertNotEmpty($m, 'turned in the SVG');
+        $long = \TaxmodLabel\Core\Pdf\PdfDocument::textWidthMm('EG › Regal 1 › Fach 6', 8.5);
+        self::assertEqualsWithDelta(31.0, (float) $m[2] + $long / 2, 0.05, 'centred along the height');
+        self::assertGreaterThan(54.0, (float) $m[1]);
+        self::assertLessThan(59.0, (float) $m[1]);
+
+        $pdf = LabelDocument::renderLayout(new LabelFormat('t', 62, 62, 62), $layout, [['ort' => 'EG']]);
+        self::assertStringStartsWith('%PDF', $pdf);
+
+        [, $wrong] = LabelLayout::parse('[{"type":"text","field":"a","x":0,"y":0,"w":5,"h":5,"turn":45},{"type":"qr","field":"code","x":0,"y":0,"w":5,"turn":90}]');
+        self::assertSame([Problem::BAD_TURN, Problem::BAD_TURN], array_map(static fn (Problem $p): string => $p->code, $wrong));
+    }
 }

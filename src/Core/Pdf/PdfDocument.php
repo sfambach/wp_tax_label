@@ -89,15 +89,30 @@ final class PdfDocument
     }
 
     /** Text with its baseline at $baselineMm from the top; UTF-8 in, Ω drawn from the Symbol font. */
-    public function text(float $xMm, float $baselineMm, string $text, float $sizePt, bool $bold = false): void
+    public function text(float $xMm, float $baselineMm, string $text, float $sizePt, bool $bold = false, int $turn = 0): void
     {
         $page = $this->currentHeight();
         $shows = '';
         foreach (self::runs($text) as [$symbol, $run]) {
             $shows .= sprintf('/%s %s Tf (%s) Tj ', $symbol ? 'F3' : ($bold ? 'F2' : 'F1'), self::number($sizePt), self::escape($symbol ? str_repeat('W', mb_strlen($run)) : self::winAnsi($run)));
         }
+        if ($turn === 0) {
+            $this->append(sprintf("BT %s %s Td %sET\n", self::number($xMm * self::POINTS_PER_MM), self::number($page - $baselineMm * self::POINTS_PER_MM), $shows));
+
+            return;
+        }
+        // D-1687: clockwise on the label is clockwise with y pointing down; in PDF space, y up, the text matrix turns the other way.
+        [$cos, $sin] = match ($turn) {
+            90      => [0, -1],
+            180     => [-1, 0],
+            default => [0, 1],
+        };
         $this->append(sprintf(
-            "BT %s %s Td %sET\n",
+            "BT %d %d %d %d %s %s Tm %sET\n",
+            $cos,
+            $sin,
+            -$sin,
+            $cos,
             self::number($xMm * self::POINTS_PER_MM),
             self::number($page - $baselineMm * self::POINTS_PER_MM),
             $shows,

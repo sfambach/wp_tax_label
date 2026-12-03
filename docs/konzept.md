@@ -80,8 +80,8 @@ Ein gespeichertes Layout im alten Format (nur eine Liste von Elementen, deutsche
 
 | Typ | Zweck | Eigene Eigenschaften |
 |---|---|---|
-| `text` | Feldwert oder fester Text | `field` oder `text`, `pt`, `bold`, `lines`, `center`/`right`, `bottom`, `short`, `fit` |
-| `qr` | QR-Code (wie heute) | `field` |
+| `text` | Feldwert oder fester Text | `field` oder `text`, `pt`, `bold`, `lines`, `center`/`right`, `bottom`, `short`, `fit`, `turn` (0/90/180/270 Grad im Uhrzeigersinn, D-1687) |
+| `qr` | QR-Code (wie heute) | `field`, `caption` (alle Codes, D-1686: Wert unten/oben/links/rechts, Größe `pt`, `bold`) |
 | `datamatrix` | DataMatrix ECC 200, klein und dicht | `field` |
 | `code128` | 1D-Code, liest jeder Scanner | `field`, `human` (Klartext darunter) |
 | `ean13` | Handelsware, 12/13 Ziffern | `field`, `human` |
@@ -269,7 +269,9 @@ Dasselbe Layout auf A4, mit einem Bereich, der sich je Zeile wiederholt (Rechnun
 ## 10 · Annahmen (nicht vom Konzept gedeckt)
 
 - Raster 0,5 mm und Pfeiltasten-Schritt 0,5 mm.
-- `human` (Klartext unter 1D-Codes) ist standardmäßig an.
+- `human` (Klartext unter 1D-Codes) ist standardmäßig an; eine `caption` ersetzt ihn.
+- D-1686: Beschriftung links/rechts steht waagerecht neben dem Code; ein Matrix-Code bleibt quadratisch und rückt mit der Beschriftung zur Mitte.
+- D-1687: Ein gedrehter Text behält seinen Rahmen auf dem Etikett; Breite und Höhe gelten für ihn vertauscht (er läuft an der langen Seite entlang).
 - PNG mit Transparenz wird auf Weiß gelegt.
 - Mindestmaße für Codes (3 Punkte/0,33 mm 2D, 2 Punkte/0,25 mm 1D) und 203 dpi als Vorgabe.
 - Feste Texte (`text` statt `field`) sind Daten des Etiketts, keine Software-Texte (AR-2).

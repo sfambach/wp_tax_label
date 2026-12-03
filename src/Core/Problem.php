@@ -25,6 +25,8 @@ final class Problem
     public const NO_PICTURE   = 'no_picture';
     public const BAD_SIZE     = 'bad_size';
     public const CUT          = 'cut';
+    public const BAD_CAPTION  = 'bad_caption';
+    public const BAD_TURN     = 'bad_turn';
 
     /** @param array<string, string|int|float> $details */
     public function __construct(

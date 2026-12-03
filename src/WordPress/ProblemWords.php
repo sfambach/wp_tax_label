@@ -21,6 +21,8 @@ final class ProblemWords
             Problem::UNKNOWN_TYPE => sprintf(/* translators: %s: element type */ __('Unbekannter Typ «%s».', 'taxmod-label'), (string) ($d['type'] ?? '')),
             Problem::NEEDS_FIELD  => __('Braucht ein Feld oder einen festen Text.', 'taxmod-label'),
             Problem::NEEDS_MEDIA  => __('Braucht ein Bild aus der Mediathek.', 'taxmod-label'),
+            Problem::BAD_TURN     => __('Drehen gibt es nur an Texten: 0, 90, 180 oder 270 Grad.', 'taxmod-label'),
+            Problem::BAD_CAPTION  => __('Beschriftung gibt es nur an Codes: unten, oben, links oder rechts.', 'taxmod-label'),
             Problem::NEEDS_BOX    => __('Braucht Lage und Größe (x, y ≥ 0; Breite, Höhe > 0).', 'taxmod-label'),
             Problem::OUTSIDE      => sprintf(/* translators: 1: width, 2: height in mm */ __('Ragt über das Etikett (%1$s × %2$s mm).', 'taxmod-label'), (string) ($d['w'] ?? ''), (string) ($d['h'] ?? '')),
             Problem::GREW_OUTSIDE => __('Der Text wächst über das Etikett hinaus.', 'taxmod-label'),
