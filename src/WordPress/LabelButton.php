@@ -668,13 +668,8 @@ final class LabelButton
             return '';
         }
 
-<<<<<<< HEAD
-        return '<span class="description" style="display:block">' . ($rule > 0
-            ? self::link(Admin\PrintRulesSetup::url($rule), $text)
-=======
         return '<span class="description taxmod-block">' . ($rule > 0
-            ? '<a href="' . esc_url(Admin\PrintRulesSetup::url($rule)) . '" target="_blank" rel="noopener">' . esc_html($text) . '</a>'
->>>>>>> origin/main
+            ? self::link(Admin\PrintRulesSetup::url($rule), $text)
             : esc_html($text)) . '</span>';
     }
 
