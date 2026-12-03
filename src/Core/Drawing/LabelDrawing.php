@@ -50,6 +50,7 @@ final class LabelDrawing
                 $element->type === LabelElement::RECT => self::frame($canvas, $element),
                 $element->type === LabelElement::IMAGE => self::picture($canvas, $element, $pictures, $number),
                 $element->isText() => self::text($canvas, $element, $element->valueFrom($values), $widthMm, $heightMm, $number),
+                $element->caption !== '' => self::captioned($canvas, $element, $element->valueFrom($values), $resolution, $number),
                 default => self::code($canvas, $element, $element->valueFrom($values), $resolution, $number),
             };
             $problems = [...$problems, ...$found];
@@ -105,8 +106,10 @@ final class LabelDrawing
             return [];
         }
         $problems = [];
-        $width    = $box->widthMm;
-        $height   = $box->heightMm;
+        // D-1687: a turned text is laid out in its box as the text sees it, then each line is put back onto the label.
+        $across   = $box->turn === 90 || $box->turn === 270;
+        $width    = $across ? $box->heightMm : $box->widthMm;
+        $height   = $across ? $box->widthMm : $box->heightMm;
 
         if ($box->fit === LabelElement::FIT_DOWN) {
             $size   = $box->maxPt;
@@ -131,16 +134,82 @@ final class LabelDrawing
             }
         }
 
-        if ($box->xMm + $width > $labelW + 0.01 || $box->yMm + $height > $labelH + 0.01) {
+        if ($box->xMm + ($across ? $height : $width) > $labelW + 0.01 || $box->yMm + ($across ? $width : $height) > $labelH + 0.01) {
             $problems[] = new Problem(Problem::GREW_OUTSIDE, $number);
         }
 
         $lineMm = PdfDocument::pointsToMm($size);
-        $first  = $box->atBottom ? $box->yMm + $height - (count($lines) - 1) * $lineMm * TextFitter::LEADING : $box->yMm + $lineMm;
+        $first  = $box->atBottom ? $height - (count($lines) - 1) * $lineMm * TextFitter::LEADING : $lineMm;
         foreach ($lines as $i => $line) {
             $room = max(0.0, $width - PdfDocument::textWidthMm($line, $size, $box->bold));
-            $x    = $box->xMm + ($box->flushRight ? $room : ($box->centred ? $room / 2 : 0.0));
-            $canvas->text($x, $first + $i * $lineMm * TextFitter::LEADING, $line, $size, $box->bold);
+            $u    = $box->flushRight ? $room : ($box->centred ? $room / 2 : 0.0);
+            $v    = $first + $i * $lineMm * TextFitter::LEADING;
+            [$x, $y] = match ($box->turn) {
+                90      => [$box->xMm + $box->widthMm - $v, $box->yMm + $u],
+                180     => [$box->xMm + $box->widthMm - $u, $box->yMm + $box->heightMm - $v],
+                270     => [$box->xMm + $v, $box->yMm + $box->heightMm - $u],
+                default => [$box->xMm + $u, $box->yMm + $v],
+            };
+            $canvas->text($x, $y, $line, $size, $box->bold, $box->turn);
+        }
+
+        return $problems;
+    }
+
+    /**
+     * D-1686: the code's value on one side of its box, the code in what is left. A matrix code stays square, centred across
+     * the box, and its caption stands just off the printed symbol — inside the quiet zone the code keeps around itself, as a
+     * text set by hand beside it would.
+     *
+     * @return list<Problem>
+     */
+    private static function captioned(Canvas $canvas, LabelElement $e, string $value, Resolution $resolution, int $number): array
+    {
+        if ($value === '') {
+            return [];
+        }
+        $gap    = 0.8;
+        $across = in_array($e->caption, ['left', 'right'], true);
+        [$line, $size] = TextFitter::fit($value, $across ? $e->widthMm / 2 : $e->widthMm, $e->maxPt, $e->bold);
+        $sizeMm = PdfDocument::pointsToMm($size);
+        $textW  = PdfDocument::textWidthMm($line, $size, $e->bold);
+        // The share of a matrix code's side that is quiet zone; a bar code's caption sits right at its bars.
+        $quiet  = 0.0;
+        try {
+            $symbol = match ($e->type) {
+                LabelElement::QR         => QrCode::encode($value),
+                LabelElement::DATAMATRIX => DataMatrix::candidates($value, $e->anyShape)[0],
+                default                  => null,
+            };
+            $quiet = $symbol === null ? 0.0 : $symbol->quietModules() / ($symbol->width() + 2 * $symbol->quietModules());
+        } catch (\InvalidArgumentException) {
+            return self::code($canvas, $e, $value, $resolution, $number);
+        }
+        $square = $symbol !== null;
+
+        if ($across) {
+            $room  = $e->widthMm - $textW - $gap;
+            $side  = $square ? min($room / (1 - 2 * $quiet), $e->heightMm) : $room;
+            $codeH = $square ? $side : $e->heightMm;
+            $inset = $side * $quiet;
+            $start = $e->xMm + ($e->widthMm - ($side - 2 * $inset + $gap + $textW)) / 2;
+            $codeX = $e->caption === 'right' ? $start - $inset : $start + $textW + $gap - $inset;
+            $textX = $e->caption === 'right' ? $start + $side - 2 * $inset + $gap : $start;
+            $code  = $e->inBox($codeX, $e->yMm + ($e->heightMm - $codeH) / 2, $side, $codeH);
+            $base  = $e->yMm + $e->heightMm / 2 + $sizeMm * 0.35;
+        } else {
+            $room  = $e->heightMm - $sizeMm - $gap;
+            $side  = $square ? min($e->widthMm, $room / (1 - $quiet)) : $e->widthMm;
+            $codeH = $square ? $side : $room;
+            $inset = $square ? $side * $quiet : 0.0;
+            $codeY = $e->caption === 'top' ? $e->yMm + $e->heightMm - $codeH : $e->yMm;
+            $code  = $e->inBox($e->xMm + ($e->widthMm - $side) / 2, $codeY, $side, $codeH);
+            $textX = $e->xMm + ($e->widthMm - $textW) / 2;
+            $base  = $e->caption === 'top' ? $codeY + $inset - $gap - $sizeMm * 0.2 : $codeY + $codeH - $inset + $gap + $sizeMm * 0.75;
+        }
+        $problems = self::code($canvas, $code, $value, $resolution, $number);
+        if (! Problem::hasError($problems)) {
+            $canvas->text($textX, $base, $line, $size, $e->bold);
         }
 
         return $problems;

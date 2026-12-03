@@ -34,6 +34,12 @@ final class LabelElement
     public const FIT_RIGHT = 'grow-right';
     public const FITS      = [self::FIT_SHRINK, self::FIT_DOWN, self::FIT_RIGHT];
 
+    /** D-1686: where a code's value is written beside it — none, or one of these sides of the code's box. */
+    public const CAPTIONS = ['bottom', 'top', 'left', 'right'];
+
+    /** D-1687, Stefan 2026-12-03 «zentriert an den rechten Rand»: a text turned clockwise in its box, in quarter turns. */
+    public const TURNS = [0, 90, 180, 270];
+
     public function __construct(
         public readonly string $type,
         public readonly float $xMm,
@@ -65,7 +71,21 @@ final class LabelElement
         public readonly int $media = 0,
         /** A Data Matrix code may take a rectangular size where that fits its box better. */
         public readonly bool $anyShape = false,
+        /** D-1686: the side of the box a code's value is written on, '' for none; its size is `pt`. */
+        public readonly string $caption = '',
+        /** D-1687: degrees clockwise; the box stays where it is on the label, the text runs along its turned width. */
+        public readonly int $turn = 0,
     ) {
+    }
+
+    /** The same element in another box — what is left for a code once its caption has its strip. */
+    public function inBox(float $xMm, float $yMm, float $widthMm, float $heightMm): self
+    {
+        return new self(
+            $this->type, $xMm, $yMm, $widthMm, $heightMm, $this->field, $this->text, $this->maxPt, $this->bold, $this->lines, $this->atBottom,
+            $this->example, $this->short, $this->centred, $this->flushRight, $this->fit, $this->strokeMm,
+            $this->human && $this->caption === '', $this->media, $this->anyShape, '', $this->turn,
+        );
     }
 
     public function isText(): bool
@@ -129,7 +149,7 @@ final class LabelElement
             'y'       => $this->yMm,
             'w'       => $this->widthMm,
             'h'       => $this->heightMm,
-            'pt'      => $this->isText() ? $this->maxPt : null,
+            'pt'      => $this->isText() || $this->caption !== '' ? $this->maxPt : null,
             'bold'    => $this->bold ?: null,
             'lines'   => $this->lines > 1 ? $this->lines : null,
             'bottom'  => $this->atBottom ?: null,
@@ -142,6 +162,8 @@ final class LabelElement
             'human'   => in_array($this->type, self::BAR_CODES, true) && ! $this->human ? false : null,
             'media'   => $this->type === self::IMAGE && $this->media > 0 ? 'media:' . $this->media : null,
             'shape'   => $this->type === self::DATAMATRIX && $this->anyShape ? 'any' : null,
+            'caption' => $this->isCode() && $this->caption !== '' ? $this->caption : null,
+            'turn'    => $this->isText() && $this->turn !== 0 ? $this->turn : null,
         ], static fn (mixed $value): bool => $value !== null);
     }
 }

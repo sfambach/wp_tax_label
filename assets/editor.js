@@ -437,9 +437,18 @@
 			const align = el('select', { onchange: (ev) => change(() => { delete e.center; delete e.right; if (ev.target.value) { e[ev.target.value] = true; } }) }); // G20: Ausnahme Etiketten-Editor (Stefan 02.12.)
 			[['', T('links')], ['center', T('mittig')], ['right', T('rechts')]].forEach(([v, l]) => align.append(el('option', { value: v, selected: v === '' ? !e.center && !e.right : !!e[v] }, l)));
 			rows.push(el('div', { class: 'tl-row' }, number('pt', T('Schrift (pt)'), 0.5, '12'), number('lines', T('Zeilen'), 1, '1'), field(T('Passen'), fit), field(T('Ausrichtung'), align)));
-			rows.push(el('div', { class: 'tl-row' }, check('bold', T('fett')), check('bottom', T('unten bündig')), check('short', T('Kurzform (24k, 4n7)'))));
+			// D-1687: the text turns in its box; the box itself stays as drawn.
+			const turn = el('select', { onchange: (ev) => set('turn', Number(ev.target.value) || '') }); // G20: Ausnahme Etiketten-Editor (Stefan 02.12.)
+			[[0, T('nicht gedreht')], [90, T('90° (von oben nach unten)')], [270, T('270° (von unten nach oben)')], [180, T('180°')]].forEach(([v, l]) => turn.append(el('option', { value: v, selected: Number(e.turn || 0) === v }, l)));
+			rows.push(el('div', { class: 'tl-row' }, field(T('Drehen'), turn), check('bold', T('fett')), check('bottom', T('unten bündig')), check('short', T('Kurzform (24k, 4n7)'))));
 		}
-		if (BARS.includes(e.type)) {
+		if (CODES.includes(e.type)) {
+			// D-1686: the code's value on a side of its box, at the size «pt».
+			const caption = el('select', { onchange: (ev) => set('caption', ev.target.value) }); // G20: Ausnahme Etiketten-Editor (Stefan 02.12.)
+			[['', T('keine')], ['bottom', T('unten')], ['top', T('oben')], ['left', T('links')], ['right', T('rechts')]].forEach(([v, l]) => caption.append(el('option', { value: v, selected: (e.caption || '') === v }, l)));
+			rows.push(el('div', { class: 'tl-row' }, field(T('Beschriftung'), caption), e.caption ? number('pt', T('Schrift (pt)'), 0.5, '12') : '', e.caption ? check('bold', T('fett')) : ''));
+		}
+		if (BARS.includes(e.type) && !e.caption) {
 			rows.push(check('human', T('Klartext darunter'), true));
 		}
 		if (e.type === 'datamatrix') {

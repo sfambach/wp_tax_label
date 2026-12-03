@@ -634,14 +634,24 @@ final class LabelButton
             (string) ($choice['name'] ?? '#' . $chosen),
             implode(' / ', $needs),
             implode(', ', array_unique(array_filter($loaded))) ?: '—'
-        )) . ' <a href="' . esc_url(Admin\PrintersPage::url()) . '" target="_blank" rel="noopener">' . esc_html__('Rolle wechseln', 'taxmod-label') . '</a>', ['type' => 'warning', 'additional_classes' => ['inline']]);
+        )) . ' ' . self::link(Admin\PrintersPage::url(), __('Rolle wechseln', 'taxmod-label')), ['type' => 'warning', 'additional_classes' => ['inline']]);
+    }
+
+    /**
+     * D-1680/D-1682: a link into another page of Taxmod opens that menu area's tab (↗), one in the same area stays in the tab —
+     * decided by the modeller's link block; without it (an older modeller) the link stays in the tab.
+     */
+    private static function link(string $url, string $label): string
+    {
+        return class_exists(\Taxmod\WordPress\Admin\Link::class)
+            ? \Taxmod\WordPress\Admin\Link::to($url, $label)
+            : '<a href="' . esc_url($url) . '">' . esc_html($label) . '</a>';
     }
 
     /** No print rule holds: WordPress's own notice, with the way to the rules (Prüftor 21.11., INF-137). */
     private static function noRule(): string
     {
-        return wp_get_admin_notice(esc_html__('Keine Druckregel greift.', 'taxmod-label') . ' <a href="' . esc_url(Admin\PrintRulesSetup::url()) . '" target="_blank" rel="noopener">'
-            . esc_html__('Druckregeln', 'taxmod-label') . '</a>', ['type' => 'warning', 'additional_classes' => ['inline']]);
+        return wp_get_admin_notice(esc_html__('Keine Druckregel greift.', 'taxmod-label') . ' ' . self::link(Admin\PrintRulesSetup::url(), __('Druckregeln', 'taxmod-label')), ['type' => 'warning', 'additional_classes' => ['inline']]);
     }
 
     /**
@@ -659,7 +669,7 @@ final class LabelButton
         }
 
         return '<span class="description taxmod-block">' . ($rule > 0
-            ? '<a href="' . esc_url(Admin\PrintRulesSetup::url($rule)) . '" target="_blank" rel="noopener">' . esc_html($text) . '</a>'
+            ? self::link(Admin\PrintRulesSetup::url($rule), $text)
             : esc_html($text)) . '</span>';
     }
 
