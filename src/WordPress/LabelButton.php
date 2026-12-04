@@ -595,7 +595,7 @@ final class LabelButton
         }
 
         $html = self::wrongRoll(is_array($choices[$chosen] ?? null) ? $choices[$chosen] : [], $chosen, $printers)
-            . '<label style="display:block;margin-bottom:.5em"><span style="display:block;font-weight:600">' . esc_html__('Etikett', 'taxmod-label') . '</span>'
+            . '<label class="taxmod-stacked"><span class="taxmod-stacked-name">' . esc_html__('Etikett', 'taxmod-label') . '</span>'
             . SelectMarkup::of('choice', $labels, (string) $chosen, false, attributes: ['data-taxmod-label-choice' => ''])
             // D-1284: the module says where the preselected label comes from (a Bauform, a group), shown beneath the choice.
             . self::origin($template)
