@@ -4,6 +4,9 @@ namespace TaxmodLabel\WordPress\Admin;
 
 use Taxmod\Core\Description\InputKind;
 use Taxmod\WordPress\Admin\ListPage;
+use Taxmod\WordPress\Admin\Table;
+use Taxmod\WordPress\Admin\Bar;
+use Taxmod\WordPress\Admin\Screen;
 use Taxmod\WordPress\Admin\RecordPick;
 use TaxmodLabel\WordPress\LabelService;
 
@@ -55,16 +58,23 @@ final class WorkplacesPage
     {
         $service = new LabelService();
         if ($service->workplaces() === null) {
-            return '<p>' . esc_html__('Im Modell gibt es noch keinen Knoten «Arbeitsplätze».', 'taxmod-label') . '</p>';
+            return Screen::settings(__('Arbeitsplätze', 'taxmod-label'), '', '', '<p>' . esc_html__('Im Modell gibt es noch keinen Knoten «Arbeitsplätze».', 'taxmod-label') . '</p>', (string) TAXMOD_LABEL_VERSION, __('Logistik', 'taxmod-label'));
         }
         $places   = $service->workplaceNames();
         $printers = $service->names('label_printer');
         $chosen   = absint($_GET['satz'] ?? 0);
         $explain  = __('Ein Arbeitsplatz nennt die verfügbaren Drucker, die dort stehen, und den, mit dem der Druckdialog beginnt (★). Wer unter Benutzereinstellungen einen Arbeitsplatz wählt, sieht im Druckdialog nur dessen Drucker.', 'taxmod-label');
         if ($chosen > 0 && isset($places[$chosen])) {
-            return ListPage::recordHead(__('Arbeitsplatz', 'taxmod-label'), $places[$chosen], self::url(), __('Arbeitsplätze', 'taxmod-label'), $explain)
-                . ListPage::beside((string) apply_filters('taxmod_record_editor', '', $chosen, self::url(['satz' => $chosen])), $this->facts($chosen, $service))
-                . $this->preselect($chosen, $service);
+            // Design-Crawl 09.12. (D-1665): the page kind «Satz» — the page frame, its head and the way back.
+            return Screen::record(__('Arbeitsplatz', 'taxmod-label'), [
+                'kind'      => __('Arbeitsplatz', 'taxmod-label'),
+                'name'      => $places[$chosen],
+                'back'      => self::url(),
+                'backLabel' => __('Arbeitsplätze', 'taxmod-label'),
+                'hint'      => $explain,
+                'details'   => ListPage::beside((string) apply_filters('taxmod_record_editor', '', $chosen, self::url(['satz' => $chosen])), $this->facts($chosen, $service))
+                    . $this->preselect($chosen, $service),
+            ], (string) TAXMOD_LABEL_VERSION, __('Logistik', 'taxmod-label'));
         }
         $records = array_filter(array_map(static fn (int $id): ?\TaxmodLabel\Core\Workplace => $service->workplaceRecord($id), array_keys($places)));
         // D-1613: every place of every workplace named in one read, the functions from their list (CD-7).
@@ -88,10 +98,15 @@ final class WorkplacesPage
             . '</form>';
 
         // D-1526: one head with the count and the explanation behind its «?», one bar with the button.
-        return ListPage::listHead(__('Arbeitsplätze', 'taxmod-label'), count($places), $explain)
-            . ListPage::listBar('', buttons: $create)
-            . ListPage::table([[__('Arbeitsplatz', 'taxmod-label'), ''], [__('Verfügbare Drucker', 'taxmod-label'), ''], [__('Standarddrucker', 'taxmod-label'), ''], [__('Plätze', 'taxmod-label'), '']], $body === ''
-                ? '<tr class="no-items"><td class="colspanchange" colspan="6">' . esc_html__('Nichts gefunden.', 'taxmod-label') . '</td></tr>' : $body);
+        // Design-Crawl 09.12. (D-1665): the page kind «Liste» — frame, head with count, one bar, one table.
+        return Screen::list(__('Arbeitsplätze', 'taxmod-label'), [[
+            'kinds' => __('Arbeitsplätze', 'taxmod-label'),
+            'count' => count($places),
+            'hint'  => $explain,
+            'bar'   => Bar::list('', buttons: $create),
+            'table' => Table::list([[__('Arbeitsplatz', 'taxmod-label'), ''], [__('Verfügbare Drucker', 'taxmod-label'), ''], [__('Standarddrucker', 'taxmod-label'), ''], [__('Plätze', 'taxmod-label'), '']], $body === ''
+                ? '<tr class="no-items"><td class="colspanchange" colspan="6">' . esc_html__('Nichts gefunden.', 'taxmod-label') . '</td></tr>' : $body),
+        ]], '', (string) TAXMOD_LABEL_VERSION, __('Logistik', 'taxmod-label'));
     }
 
     /**
