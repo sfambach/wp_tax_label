@@ -5,6 +5,9 @@ namespace TaxmodLabel\WordPress\Admin;
 use Taxmod\Core\Description\InputKind;
 use Taxmod\WordPress\Draw\SelectMarkup;
 use Taxmod\WordPress\Admin\ListPage;
+use Taxmod\WordPress\Admin\Table;
+use Taxmod\WordPress\Admin\Bar;
+use Taxmod\WordPress\Admin\Screen;
 use Taxmod\WordPress\Draw\ToggleMarkup;
 use TaxmodLabel\Core\LabelContent;
 use TaxmodLabel\Core\LabelFormat;
@@ -106,7 +109,8 @@ final class PrintersPage
     }
 
     /** D-1439: the fixed formats with their test print, moved here from the modeller. */
-    private function testPrints(): string
+    /** @return array{kinds: string, count: int, hint: string, bar: string, table: string} */
+    private function testPrints(): array
     {
         $form = self::form(...);
         $body = '';
@@ -115,9 +119,8 @@ final class PrintersPage
                 . '<td class="taxmod-right">' . $form('test:' . $format->key, '', __('Testdruck', 'taxmod-label')) . '</td></tr>';
         }
 
-        return ListPage::listHead(__('Feste Formate', 'taxmod-label'), count(LabelFormat::shipped()), __('Der Testdruck geht mit einem Beispiel an den Druckdienst.', 'taxmod-label'))
-            . ListPage::listBar('')
-            . ListPage::table([[__('Format', 'taxmod-label'), ''], [__('Größe', 'taxmod-label'), '9em'], ['', '8em']], $body);
+        return ['kinds' => __('Feste Formate', 'taxmod-label'), 'count' => count(LabelFormat::shipped()), 'hint' => __('Der Testdruck geht mit einem Beispiel an den Druckdienst.', 'taxmod-label'),
+            'bar' => Bar::list(''), 'table' => Table::list([[__('Format', 'taxmod-label'), ''], [__('Größe', 'taxmod-label'), '9em'], ['', '8em']], $body)];
     }
 
     /** Einstellungen › Druck › Allgemein: settings that hold for every printer, starting with the dialog's preview switch. */
@@ -125,9 +128,10 @@ final class PrintersPage
     {
         $switch = '<input type="hidden" name="' . esc_attr(LabelButton::PREVIEW_OPTION) . '" value="0"><label class="taxmod-space-right">' . ListPage::field(InputKind::Tick, LabelButton::PREVIEW_OPTION, '1', ['checked' => (string) (LabelButton::previewShown()) === '1']) . ' ' . esc_html__('Vorschau des Etiketts im Druckdialog zeigen', 'taxmod-label') . '</label>';
 
-        return (isset($_GET['vorschau']) ? '<div class="notice notice-success inline"><p>' . esc_html__('Gespeichert.', 'taxmod-label') . '</p></div>' : '')
+        // Design-Crawl 09.12. (D-1665): the page kind «Einstellungen».
+        return Screen::settings(__('Druck – Allgemein', 'taxmod-label'), '', '', (isset($_GET['vorschau']) ? '<div class="notice notice-success inline"><p>' . esc_html__('Gespeichert.', 'taxmod-label') . '</p></div>' : '')
             . '<h2>' . esc_html__('Druckdialog', 'taxmod-label') . '</h2>'
-            . '<p>' . self::form('preview', $switch, __('Speichern', 'taxmod-label')) . '</p>';
+            . '<p>' . self::form('preview', $switch, __('Speichern', 'taxmod-label')) . '</p>', (string) TAXMOD_LABEL_VERSION, __('Logistik', 'taxmod-label'));
     }
 
     public function render(): string
@@ -135,7 +139,7 @@ final class PrintersPage
         $service = new LabelService();
         $s       = $service->structure();
         if (! $s->hasNode('label_printer') || ! $s->hasNode('label_roll')) {
-            return '<p class="description">' . esc_html__('Das Modell kennt noch keine Drucker und Rollen.', 'taxmod-label') . '</p>';
+            return Screen::settings(__('Drucker', 'taxmod-label'), '', '', '<p class="description">' . esc_html__('Das Modell kennt noch keine Drucker und Rollen.', 'taxmod-label') . '</p>', (string) TAXMOD_LABEL_VERSION, __('Logistik', 'taxmod-label'));
         }
         $catalog  = $service->catalog();
         $active   = $catalog->printerList();
@@ -171,14 +175,16 @@ final class PrintersPage
             . '<li>' . esc_html__('Testdruck aus dem Etikett; verschoben oder blass: Versatz, Zeilenlänge oder Layout anpassen.', 'taxmod-label') . '</li>'
             . '</ol></details>';
 
-        return (isset($_GET['gewechselt']) ? '<div class="notice notice-success inline"><p>' . esc_html__('Rolle gewechselt: der Drucker druckt jetzt die Etiketten der neuen Rolle.', 'taxmod-label') . '</p></div>' : '')
-            . (isset($_GET['testdruck']) ? '<div class="notice notice-success inline"><p>' . esc_html(sprintf(/* translators: %d: job number */ __('Testdruck wartet als Auftrag %d auf den Druckdienst.', 'taxmod-label'), absint($_GET['testdruck']))) . '</p></div>' : '')
-            . ListPage::listHead(__('Drucker', 'taxmod-label'), count($printers))
-            . $help
-            . ListPage::listBar('')
-            . ListPage::table([[__('Drucker', 'taxmod-label'), '14em'], [__('Aktiv', 'taxmod-label'), '5em'], [__('Warteschlange', 'taxmod-label'), '12em'], [__('Auflösung', 'taxmod-label'), '7em'], [__('Eingelegte Rolle', 'taxmod-label'), '14em'], [__('Erlaubte Etiketten', 'taxmod-label'), '']], $body === '' ? $none(6) : $body)
-            . '<p class="description">' . esc_html__('* ohne Angabe am Drucker prüft der Editor die Codes für 203 dpi.', 'taxmod-label') . '</p>'
-            . $this->testPrints();
+        // Design-Crawl 09.12. (D-1665): the page kind «Liste» — the printers, then the fixed formats with their test print.
+        return Screen::list(__('Drucker', 'taxmod-label'), [[
+            'notice' => (isset($_GET['gewechselt']) ? '<div class="notice notice-success inline"><p>' . esc_html__('Rolle gewechselt: der Drucker druckt jetzt die Etiketten der neuen Rolle.', 'taxmod-label') . '</p></div>' : '')
+                . (isset($_GET['testdruck']) ? '<div class="notice notice-success inline"><p>' . esc_html(sprintf(/* translators: %d: job number */ __('Testdruck wartet als Auftrag %d auf den Druckdienst.', 'taxmod-label'), absint($_GET['testdruck']))) . '</p></div>' : ''),
+            'kinds'  => __('Drucker', 'taxmod-label'),
+            'count'  => count($printers),
+            'bar'    => $help . Bar::list(''),
+            'table'  => Table::list([[__('Drucker', 'taxmod-label'), '14em'], [__('Aktiv', 'taxmod-label'), '5em'], [__('Warteschlange', 'taxmod-label'), '12em'], [__('Auflösung', 'taxmod-label'), '7em'], [__('Eingelegte Rolle', 'taxmod-label'), '14em'], [__('Erlaubte Etiketten', 'taxmod-label'), '']], $body === '' ? $none(6) : $body)
+                . '<p class="description">' . esc_html__('* ohne Angabe am Drucker prüft der Editor die Codes für 203 dpi.', 'taxmod-label') . '</p>',
+        ], $this->testPrints()], '', (string) TAXMOD_LABEL_VERSION, __('Logistik', 'taxmod-label'));
     }
 
     /** Einstellungen › Druck › Druckmedium: the rolls, each opened in the record editor. */
@@ -205,9 +211,13 @@ final class PrintersPage
                 . '<td class="taxmod-right">' . ListPage::openButton(self::mediaUrl(['satz' => $id])) . '</td></tr>';
         }
 
-        return ListPage::listHead(__('Druckmedien', 'taxmod-label'), count($rolls), __('Ein Druckmedium nennt seine Art, seine Breite und die Etiketten, die darauf gedruckt werden dürfen. Welcher Drucker es kann, steht am Drucker unter «Druckmedien».', 'taxmod-label'))
-            . ListPage::listBar('')
-            . ListPage::table([[__('Druckmedium', 'taxmod-label'), ''], [__('Art', 'taxmod-label'), '12em'], [__('Drucker', 'taxmod-label'), '']], $rollBody === '' ? self::none(3) : $rollBody);
+        return Screen::list(__('Druckmedien', 'taxmod-label'), [[
+            'kinds' => __('Druckmedien', 'taxmod-label'),
+            'count' => count($rolls),
+            'hint'  => __('Ein Druckmedium nennt seine Art, seine Breite und die Etiketten, die darauf gedruckt werden dürfen. Welcher Drucker es kann, steht am Drucker unter «Druckmedien».', 'taxmod-label'),
+            'bar'   => Bar::list(''),
+            'table' => Table::list([[__('Druckmedium', 'taxmod-label'), ''], [__('Art', 'taxmod-label'), '12em'], [__('Drucker', 'taxmod-label'), '']], $rollBody === '' ? self::none(3) : $rollBody),
+        ]], '', (string) TAXMOD_LABEL_VERSION, __('Logistik', 'taxmod-label'));
     }
 
     /**
@@ -261,9 +271,17 @@ final class PrintersPage
         }
 
         // D-1521: the way back stands before the title in the page head; the toolbar keeps the page's buttons.
-        return ListPage::recordHead($isRoll ? __('Druckmedium', 'taxmod-label') : __('Drucker', 'taxmod-label'), $name, $here(), $isRoll ? __('Druckmedien', 'taxmod-label') : __('Drucker', 'taxmod-label'))
-            . ListPage::toolbar([$actions])
-            . ListPage::beside($form, '<table class="widefat striped">' . $facts . '</table>');
+        // Design-Crawl 09.12. (D-1665): the page kind «Satz».
+        $kind = $isRoll ? __('Druckmedium', 'taxmod-label') : __('Drucker', 'taxmod-label');
+
+        return Screen::record($kind, [
+            'kind'      => $kind,
+            'name'      => $name,
+            'back'      => $here(),
+            'backLabel' => $isRoll ? __('Druckmedien', 'taxmod-label') : __('Drucker', 'taxmod-label'),
+            'bar'       => $actions === '' ? '' : Bar::buttons([$actions]),
+            'details'   => ListPage::beside($form, '<table class="widefat striped">' . $facts . '</table>'),
+        ], (string) TAXMOD_LABEL_VERSION, __('Logistik', 'taxmod-label'));
     }
 
     /**
