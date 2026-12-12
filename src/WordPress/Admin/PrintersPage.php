@@ -109,6 +109,8 @@ final class PrintersPage
     }
 
     /** D-1439: the fixed formats with their test print, moved here from the modeller. */
+    // Review 12.12.2026: the head had a nameless column of its own for the button AND the column «Aktionen» of Table::list — five
+    // heads over four cells, «Testdruck» stood beside «Aktionen», not under it.
     /** @return array{kinds: string, count: int, hint: string, bar: string, table: string} */
     private function testPrints(): array
     {
@@ -120,7 +122,7 @@ final class PrintersPage
         }
 
         return ['kinds' => __('Feste Formate', 'taxmod-label'), 'count' => count(LabelFormat::shipped()), 'hint' => __('Der Testdruck geht mit einem Beispiel an den Druckdienst.', 'taxmod-label'),
-            'bar' => Bar::list(''), 'table' => Table::list([[__('Format', 'taxmod-label'), ''], [__('Größe', 'taxmod-label'), '9em'], ['', '8em']], $body)];
+            'bar' => Bar::list(''), 'table' => Table::list([[__('Format', 'taxmod-label'), ''], [__('Größe', 'taxmod-label'), '9em']], $body, '', false, '8em')];
     }
 
     /** Einstellungen › Druck › Allgemein: settings that hold for every printer, starting with the dialog's preview switch. */
