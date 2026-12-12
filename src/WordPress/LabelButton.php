@@ -8,6 +8,7 @@ use Taxmod\WordPress\Admin\ListPage;
 use Taxmod\WordPress\ModelDoor;
 use Taxmod\WordPress\Plugin as Modeller;
 use Taxmod\WordPress\Printing\PrintService;
+use TaxmodLabel\Core\Copies;
 use TaxmodLabel\Core\FilledLabel;
 use TaxmodLabel\Core\LabelCatalog;
 use TaxmodLabel\Core\LabelContent;
@@ -152,7 +153,12 @@ final class LabelButton
         check_admin_referer(self::ACTION, self::NONCE);
 
         $post = wp_unslash($_POST);
-        $copies = self::copies((int) ($post['copies'] ?? 1));
+        // Nacht-Review 12.12., Nr. 28 (R11): «Anzahl» that is no whole number is refused in words, never read as 1 («1,5», «abc»).
+        $typed = is_scalar($post['copies'] ?? 1) ? Copies::typed((string) ($post['copies'] ?? 1)) : null;
+        if ($typed === null) {
+            self::fail(esc_html__('Copies needs a whole number, 1 or more.', 'taxmod-label'), 400, $post);
+        }
+        $copies = self::copies($typed);
 
         // D-1192: the label and the printer chosen in the dialog; a printer whose roll does not allow the label is refused.
         if (isset($post['choice'])) {
@@ -641,7 +647,7 @@ final class LabelButton
      * D-1680/D-1682: a link into another page of Taxmod opens that menu area's tab (↗), one in the same area stays in the tab —
      * decided by the modeller's link block; without it (an older modeller) the link stays in the tab.
      */
-    private static function link(string $url, string $label): string
+    public static function link(string $url, string $label): string
     {
         return class_exists(\Taxmod\WordPress\Admin\Link::class)
             ? \Taxmod\WordPress\Admin\Link::to($url, $label)

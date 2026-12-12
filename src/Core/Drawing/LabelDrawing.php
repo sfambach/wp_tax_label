@@ -120,15 +120,19 @@ final class LabelDrawing
             $lines = [$text];
             $width = max($width, PdfDocument::textWidthMm($text, $size, $box->bold));
         } else {
-            $maxPt = $box->maxPt;
+            // Two lines at the smallest size may still be higher than the box: then one line less, down to the one cut line.
+            $allowed = $box->lines;
             do {
-                [$lines, $size] = $box->lines > 1 ? TextFitter::wrap($text, $width, $maxPt, $box->bold, $box->lines) : (static function () use ($text, $width, $maxPt, $box): array {
-                    [$line, $size] = TextFitter::fit($text, $width, $maxPt, $box->bold);
+                $maxPt = $box->maxPt;
+                do {
+                    [$lines, $size] = $allowed > 1 ? TextFitter::wrap($text, $width, $maxPt, $box->bold, $allowed) : (static function () use ($text, $width, $maxPt, $box): array {
+                        [$line, $size] = TextFitter::fit($text, $width, $maxPt, $box->bold);
 
-                    return [[$line], $size];
-                })();
-                $maxPt = $size - 0.5;
-            } while (TextFitter::heightMm(count($lines), $size) > $height && $maxPt >= TextFitter::MIN_PT);
+                        return [[$line], $size];
+                    })();
+                    $maxPt = $size - 0.5;
+                } while (TextFitter::heightMm(count($lines), $size) > $height && $maxPt >= TextFitter::MIN_PT);
+            } while (TextFitter::heightMm(count($lines), $size) > $height && --$allowed >= 1);
             if (str_ends_with(end($lines) ?: '', '…') && ! str_ends_with($text, '…')) {
                 $problems[] = Problem::warning(Problem::CUT, $number);
             }

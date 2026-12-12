@@ -100,9 +100,11 @@ final class WorkplaceSwitch
         check_admin_referer(self::ACTION);
         $place = absint($_GET['platz'] ?? 0);
         $menu  = self::menu();
-        if ($menu !== null && $menu->allows($place)) {
-            update_user_meta(get_current_user_id(), LabelService::WORKPLACE_META, $place);
+        if ($menu === null || ! $menu->allows($place)) {
+            // Nacht-Review 12.12., Nr. 36: a refused switch says why, in the page's message field — it came back without a word.
+            \Taxmod\WordPress\Admin\ListPage::fail(__('Arbeitsplatz nicht gewechselt: diesen Arbeitsplatz gibt es nicht mehr (gelöscht oder im Papierkorb).', 'taxmod-label'));
         }
+        update_user_meta(get_current_user_id(), LabelService::WORKPLACE_META, $place);
         wp_safe_redirect(wp_get_referer() ?: admin_url());
         exit;
     }

@@ -5,11 +5,13 @@ namespace TaxmodLabel\Tests\Core;
 use PHPUnit\Framework\TestCase;
 use TaxmodLabel\Core\Drawing\Picture;
 use TaxmodLabel\Core\Drawing\Resolution;
+use TaxmodLabel\Core\Drawing\TextFitter;
 use TaxmodLabel\Core\LabelContent;
 use TaxmodLabel\Core\LabelDocument;
 use TaxmodLabel\Core\LabelFormat;
 use TaxmodLabel\Core\LabelLayout;
 use TaxmodLabel\Core\LabelProblems;
+use TaxmodLabel\Core\Pdf\PdfDocument;
 use TaxmodLabel\Core\Problem;
 
 final class DrawingTest extends TestCase
@@ -80,6 +82,55 @@ final class DrawingTest extends TestCase
         self::assertSame([], $problems);
         preg_match('/font-size="([\d.]+)"/', $svg, $m);
         self::assertLessThan(5.0, (float) $m[1], 'shrunk below 28 pt to fit 15 mm');
+    }
+
+    /** Stefan 2026-12-12: «bis zu 2 Zeilen umbrechen und lange Wörter trennen, erst danach die Schrift verkleinern». */
+    public function testALongWordIsBrokenBeforeTheTextShrinks(): void
+    {
+        // The title box of the live 40×30 label (49037): 37 mm, 11 pt bold, two lines.
+        self::assertSame([['Leistungsindukti-', 'vität 4,7 µH'], 11.0], TextFitter::wrap('Leistungsinduktivität 4,7 µH', 37, 11, true, 2), 'broken at a syllable, at its full size');
+        self::assertSame([['Spule 4,7 µH'], 11.0], TextFitter::wrap('Spule 4,7 µH', 37, 11, true, 2), 'a text that fits stays as it was');
+        self::assertSame([['CH340N · SOIC-8'], 11.0], TextFitter::wrap('CH340N · SOIC-8', 37, 11, true, 2));
+
+        // A word under twelve letters and a part number are never broken at a syllable: they shrink, as before.
+        [$lines, $size] = TextFitter::wrap('Widerstand 10 kΩ', 29, 28, true, 2);
+        self::assertSame(['Widerstand', '10 kΩ'], $lines);
+        self::assertLessThan(28.0, $size);
+        [$lines, $size] = TextFitter::wrap('PSPMAA04024R7MANP 4,7 µH', 30, 11, false, 2);
+        self::assertSame(['PSPMAA04024R7MANP', '4,7 µH'], $lines);
+        self::assertLessThan(11.0, $size);
+        // Only where it is too wide even at the smallest size is it set over two lines, whole, rather than cut.
+        self::assertSame([['PSPMAA04024R', '7MANP 4,7 µH'], TextFitter::MIN_PT], TextFitter::wrap('PSPMAA04024R7MANP 4,7 µH', 20, 11, false, 2));
+
+        // «sch» and «ch» stay whole, a joining «s» stays with the word before it.
+        self::assertSame(['Taschenrech-', 'nerbatterie'], TextFitter::wrap('Taschenrechnerbatterie', 20, 11, true, 2)[0]);
+        self::assertSame(['Leistungs-', 'induktivität'], TextFitter::wrap('Leistungsinduktivität', 12.5, 7, false, 2)[0]);
+    }
+
+    /** Before, a text too long for its lines at the smallest size fell back to ONE cut line — shrunk and cut at once. */
+    public function testATextTooLongForItsLinesKeepsThemAndIsCutAtTheEnd(): void
+    {
+        // The description box of the live 40×30 label, with the text of lot P-134554.
+        $text = 'Leistungsinduktivität PROD Tech PSPMAA0402-4R7M-ANP, 4,7 µH ±20 %, 3,5 A, SMD 4,5×4,1 mm, LCSC C436517';
+        [$lines, $size] = TextFitter::wrap($text, 20, 7, false, 2);
+        self::assertSame(TextFitter::MIN_PT, $size);
+        self::assertSame('Leistungsindukti-', $lines[0]);
+        self::assertCount(2, $lines);
+        self::assertStringStartsWith('vität PROD', $lines[1]);
+        self::assertStringEndsWith('…', $lines[1]);
+        foreach ($lines as $line) {
+            self::assertLessThanOrEqual(20.0, PdfDocument::textWidthMm($line, $size, false), $line . ' stays in its box');
+        }
+
+        $layout = LabelLayout::fromJson('[{"type":"text","field":"Beschreibung","x":18.5,"y":16.5,"w":20,"h":7,"pt":7,"lines":2}]');
+        [$svg, $problems] = LabelDocument::svg(40, 30, $layout, ['Beschreibung' => $text]);
+        self::assertSame([Problem::CUT], array_map(static fn (Problem $p): string => $p->code, $problems), 'the cut is still told');
+        self::assertSame(2, substr_count($svg, '<text '));
+
+        // A box too low for two lines at the smallest size: one line, as before.
+        $low = LabelLayout::fromJson('[{"type":"text","field":"Beschreibung","x":0,"y":0,"w":20,"h":3,"pt":7,"lines":2}]');
+        [$svg] = LabelDocument::svg(40, 30, $low, ['Beschreibung' => $text]);
+        self::assertSame(1, substr_count($svg, '<text '));
     }
 
     public function testPicturesInPdfAndSvg(): void
