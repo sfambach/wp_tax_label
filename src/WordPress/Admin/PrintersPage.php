@@ -256,17 +256,19 @@ final class PrintersPage
         $name   = $isRoll ? $rolls[$record] : $printers[$record];
         if ($isRoll) {
             $holders = array_filter($active, static fn (array $p): bool => ($p['roll_name'] ?? '') === $name);
-            $facts   = '<tr><th scope="row" class="taxmod-width-14em">' . esc_html__('Art', 'taxmod-label') . '</th><td>' . esc_html($service->mediumKinds()[$record] ?? '—') . '</td></tr>'
-                . '<tr><th scope="row">' . esc_html__('Drucker, die es können', 'taxmod-label') . '</th><td>' . esc_html(self::printerNames($service->media(), $record, $printers)) . '</td></tr>'
-                . '<tr><th scope="row">' . esc_html__('Eingelegt in', 'taxmod-label') . '</th><td>'
-                . esc_html(implode(', ', array_map(static fn (array $p): string => (string) $p['name'], $holders)) ?: '—') . '</td></tr>';
+            $facts   = [
+                [esc_html__('Art', 'taxmod-label'), esc_html($service->mediumKinds()[$record] ?? '—')],
+                [esc_html__('Drucker, die es können', 'taxmod-label'), esc_html(self::printerNames($service->media(), $record, $printers))],
+                [esc_html__('Eingelegt in', 'taxmod-label'), esc_html(implode(', ', array_map(static fn (array $p): string => (string) $p['name'], $holders)) ?: '—')],
+            ];
             $actions = '';
         } else {
             $printer = $active[$record] ?? null;
             $howto   = $s->hasField('printer_setup') ? trim((string) $service->table('label_printer')->first($record, $s->field('printer_setup'))) : '';
-            $facts   = '<tr><th scope="row" class="taxmod-width-14em">' . esc_html__('Eingelegte Rolle', 'taxmod-label') . '</th><td>' . esc_html($printer['roll_name'] ?? '—') . '</td></tr>'
-                . '<tr><th scope="row">' . esc_html__('Erlaubte Etiketten', 'taxmod-label') . '</th><td>' . esc_html($allowed($printer)) . '</td></tr>'
-                . ($howto === '' ? '' : '<tr><th scope="row">' . esc_html__('Einrichtung', 'taxmod-label') . '</th><td>' . esc_html($howto) . '</td></tr>');
+            $facts   = array_merge([
+                [esc_html__('Eingelegte Rolle', 'taxmod-label'), esc_html($printer['roll_name'] ?? '—')],
+                [esc_html__('Erlaubte Etiketten', 'taxmod-label'), esc_html($allowed($printer))],
+            ], $howto === '' ? [] : [[esc_html__('Einrichtung', 'taxmod-label'), esc_html($howto)]]);
             $actions = $this->changeRollDialog($record, $name, $rolls, $service);
         }
 
@@ -280,7 +282,8 @@ final class PrintersPage
             'back'      => $here(),
             'backLabel' => $isRoll ? __('Druckmedien', 'taxmod-label') : __('Drucker', 'taxmod-label'),
             'bar'       => $actions === '' ? '' : Bar::buttons([$actions]),
-            'details'   => ListPage::beside($form, '<table class="widefat striped">' . $facts . '</table>'),
+            // D-1409: the facts in the shared read-only table.
+            'details'   => ListPage::beside($form, Table::plain([], $facts)),
         ], (string) TAXMOD_LABEL_VERSION, __('Logistik', 'taxmod-label'));
     }
 
