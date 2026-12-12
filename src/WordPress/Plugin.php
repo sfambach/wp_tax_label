@@ -34,7 +34,7 @@ final class Plugin
      * A plain string — read before the modeller is loaded, it must name none of its classes (outage of 26.11.2026).
      * D-1295: labelValues and queuePrint came with 0.2.61; DialogNumber since 0.2.133 (D-1431); button/iconButton/listBar since 0.2.172 (D-1500); several roots of a choice since 0.2.200 (D-1546); the one rules page since 0.2.206 (D-1558); the rights table since 0.2.237 (D-1585).
      */
-    public const MIN_MODELLER = '0.2.313'; // R12 (D-1661): ListPage::button action; R1 (D-1501): DecimalText::typed; D-1665: Screen, Table::plain
+    public const MIN_MODELLER = '0.2.382'; // R12 (D-1661): ListPage::button action; R1 (D-1501): DecimalText::typed; D-1665: Screen, Table::plain
 
     private static string $file = '';
 
