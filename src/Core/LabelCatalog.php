@@ -26,6 +26,7 @@ final class LabelCatalog
     /**
      * @param array<int, array<string, mixed>> $printers D-1192: printer id ⇒ what the label dialog takes, with `allows` (label ids)
      * @param ?\Closure $firstRule D-1541: the modeller's rule book, see {@see self::withRules()}
+     * @param ?\Closure $remember  the boundary's read of many records' values at once, see {@see self::remember()}
      */
     public function __construct(
         private readonly array $templates = [],
@@ -33,6 +34,7 @@ final class LabelCatalog
         private readonly ?PrintRules $rules = null,
         private readonly int $workplace = 0,
         private readonly ?\Closure $firstRule = null,
+        private readonly ?\Closure $remember = null,
     )
     {
     }
@@ -251,9 +253,23 @@ final class LabelCatalog
      *        the book, the context, the further test, the material record (0: none), the fields its filters read and the stock's
      *        values for them (D-1576)
      */
-    public function withRules(PrintRules $rules, \Closure $firstRule): self
+    public function withRules(PrintRules $rules, \Closure $firstRule, ?\Closure $remember = null): self
     {
-        return new self($this->templates, $this->printers, $rules, $this->workplace, $firstRule);
+        return new self($this->templates, $this->printers, $rules, $this->workplace, $firstRule, $remember);
+    }
+
+    /**
+     * Load time 12.12.: the records {@see ruleFor()} will be asked about next, read in one go where a filter reads their values —
+     * a page of 96 lots asked the database once per lot. Without rules, filters or a boundary that reads ahead: nothing.
+     *
+     * @param list<int> $records
+     */
+    public function remember(array $records): void
+    {
+        $fields = $this->rules === null ? [] : $this->rules->fields();
+        if ($this->remember !== null && $fields !== [] && $records !== []) {
+            ($this->remember)(array_values(array_unique(array_filter($records))));
+        }
     }
 
     /**
@@ -325,7 +341,7 @@ final class LabelCatalog
             $templates[$id] = $template;
         }
 
-        return new self($templates, $printers, $this->rules, $workplace, $this->firstRule);
+        return new self($templates, $printers, $this->rules, $workplace, $this->firstRule, $this->remember);
     }
 
     /** @return array<int, array<string, mixed>> D-1192: the printers, for the list under Druck › Drucker */
