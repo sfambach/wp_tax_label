@@ -310,9 +310,31 @@ final class LabelService
             $book,
             $context,
             // D-1548: only the fields a filter reads, of the one material; D-1576: with what the stock handed in for them.
-            PrintRules::valuesWith($record > 0 ? array_intersect_key($this->door->valuesOf([$record])[$record] ?? [], array_flip($fields)) : [], $stock),
+            PrintRules::valuesWith($record > 0 ? array_intersect_key($this->ruleValues([$record])[$record] ?? [], array_flip($fields)) : [], $stock),
             $usable
-        ));
+        ), fn (array $records) => $this->ruleValues($records));
+    }
+
+    /** @var array<int, array<int, mixed>> the values of records a print rule's filters read, per request (load time 12.12.) */
+    private array $ruleValues = [];
+
+    /**
+     * The values of these records for the print rules' filters: read once per request, the missing ones in one go.
+     *
+     * @param list<int> $records
+     * @return array<int, array<int, mixed>>
+     */
+    private function ruleValues(array $records): array
+    {
+        $missing = array_values(array_diff($records, array_keys($this->ruleValues)));
+        if ($missing !== []) {
+            $read = $this->door->valuesOf($missing);
+            foreach ($missing as $record) {
+                $this->ruleValues[$record] = $read[$record] ?? [];
+            }
+        }
+
+        return array_intersect_key($this->ruleValues, array_flip($records));
     }
 
     /** D-1519: the print rules, read once; none where the model has no «Druckregeln» or the role points at a node it lacks. */
