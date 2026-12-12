@@ -121,7 +121,9 @@ final class LabelsPage
                 . '<td>' . esc_html(implode(', ', $used) ?: '—') . '</td>'
                 . '<td class="taxmod-right taxmod-nowrap">'
                 . ListPage::iconLink(ListPage::ICON_COPY, __('Kopieren', 'taxmod-label'), self::url(['kopie' => $id])) . ' '
-                . ($used === [] ? $this->removeDialog($id, (string) $label['name']) . ' ' : '')
+                // Nacht-Review 12.12., Nr. 13: a label still in use keeps its bin — grey, with the reason.
+                . ($used === [] ? $this->removeDialog($id, (string) $label['name'])
+                    : ListPage::iconButton(ListPage::ICON_DELETE, __('Löschen', 'taxmod-label'), disabled: sprintf(/* translators: %s: what prints with the label */ __('Löschen geht nicht: das Etikett wird noch benutzt von %s.', 'taxmod-label'), implode(', ', $used)))) . ' '
                 . ListPage::iconButton('visibility', __('Öffnen', 'taxmod-label'), $link) . '</td></tr>';
         }
         if ($body === '') {
@@ -134,7 +136,8 @@ final class LabelsPage
         $create = '<div class="alignleft actions"><form method="get" action="' . esc_url(admin_url('admin.php')) . '">'
             . '<input type="hidden" name="page" value="taxmod-lager-modul"><input type="hidden" name="module" value="' . esc_attr(self::SLUG) . '">'
             . '<label>' . esc_html__('Kategorie', 'taxmod-label') . ' ' . SelectMarkup::of('neu', $new, null, false) . '</label> '
-            . ListPage::button(__('Neues Etikett', 'taxmod-label'), '', true) . '</form></div>';
+            // Nacht-Review 12.12., D2 (D-1683): no blue button in a bar.
+            . ListPage::button(__('Neues Etikett', 'taxmod-label')) . '</form></div>';
 
         // Design-Crawl 09.12. (D-1665): the page kind «Liste» — frame, head with count, one bar, one table.
         return Screen::list(__('Etiketten', 'taxmod-label'), [[

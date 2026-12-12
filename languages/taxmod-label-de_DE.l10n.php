@@ -11,6 +11,7 @@ return [
         'A label needs a code like O-123 and a title.'                               => 'Ein Etikett braucht einen Code wie O-123 und einen Titel.',
         'A label needs a known format, a code like O-123 and a title.'               => 'Ein Etikett braucht ein bekanntes Format, einen Code wie O-123 und einen Titel.',
         'Cancel'                                                                     => 'Abbrechen',
+        'Copies needs a whole number, 1 or more.'                                    => '«Anzahl» braucht eine ganze Zahl ab 1.',
         'Format'                                                                     => 'Format',
         'Job %1$d at the printer: %2$s'                                              => 'Auftrag %1$d am Drucker: %2$s',
         'Job %1$d failed: %2$s'                                                      => 'Auftrag %1$d fehlgeschlagen: %2$s',

@@ -8,7 +8,9 @@ use Taxmod\WordPress\Admin\Table;
 use Taxmod\WordPress\Admin\Bar;
 use Taxmod\WordPress\Admin\Screen;
 use Taxmod\WordPress\Admin\RecordPick;
+use TaxmodLabel\WordPress\LabelButton;
 use TaxmodLabel\WordPress\LabelService;
+use TaxmodLabel\WordPress\Plugin;
 
 /**
  * Logistik › Stammdaten › Arbeitsplätze (D-1502; Stufe 3, his word 2026-11-20 «ein Arbeitsplatz ist ein Stammdatum»): the shared
@@ -82,12 +84,14 @@ final class WorkplacesPage
         $roles   = $service->placeFunctionNames();
         $body    = '';
         foreach ($records as $place) {
-            $names = array_map(static fn (int $p): string => ($p === $place->defaultPrinter ? '★ ' : '') . ($printers[$p] ?? '#' . $p), $place->printers);
+            // Nacht-Review 12.12., Nr. 24 (D-1680): printers and places are links to their records.
+            $printer = static fn (int $p): string => LabelButton::link(PrintersPage::url(['satz' => $p]), $printers[$p] ?? '#' . $p);
+            $names   = array_map(static fn (int $p): string => ($p === $place->defaultPrinter ? '★ ' : '') . $printer($p), $place->printers);
             $body .= '<tr><th scope="row" class="check-column"></th><td><a href="' . esc_url(self::url(['satz' => $place->id])) . '"><strong>' . esc_html($places[$place->id]) . '</strong></a></td>'
-                . '<td>' . esc_html(implode(', ', $names) ?: '—') . '</td>'
+                . '<td>' . (implode(', ', $names) ?: '—') . '</td>'
                 // Stefan 20.11. 18:21: «der gewählte Standarddrucker und der Platz … ganz nett zu sehen».
-                . '<td>' . esc_html($place->defaultPrinter > 0 ? ($printers[$place->defaultPrinter] ?? '#' . $place->defaultPrinter) : '—') . '</td>'
-                . '<td>' . esc_html(implode(', ', array_map(static fn (array $row): string => ($sites[$row['place']] ?? '#' . $row['place']) . ($row['function'] > 0 ? ' (' . ($roles[$row['function']] ?? '#' . $row['function']) . ')' : ''), $place->places)) ?: '—') . '</td>'
+                . '<td>' . ($place->defaultPrinter > 0 ? $printer($place->defaultPrinter) : '—') . '</td>'
+                . '<td>' . (implode(', ', array_map(static fn (array $row): string => self::placeLink((int) $row['place'], $sites[$row['place']] ?? '#' . $row['place']) . esc_html($row['function'] > 0 ? ' (' . ($roles[$row['function']] ?? '#' . $row['function']) . ')' : ''), $place->places)) ?: '—') . '</td>'
                 . '<td class="taxmod-right">' . ListPage::openButton(self::url(['satz' => $place->id])) . '</td></tr>';
         }
         $create = '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" class="taxmod-inline">'
@@ -136,16 +140,19 @@ final class WorkplacesPage
             'first'    => array_map('intval', $first),
         ]);
 
-        return wp_get_inline_script_tag('(function(d){'
-            . 'function fill(t){var n=t.name||"";if(n.indexOf(d.prefix)!==0||n.slice(-d.place.length)!==d.place||!t.checked&&t.type==="radio")return;'
-            . 'var part=n.slice(d.prefix.length,n.length-d.place.length),f=d.first[t.value];if(!f)return;'
-            . 'var fields=document.getElementsByName(d.prefix+part+d.function);'
-            . 'for(var i=0;i<fields.length;i++){var e=fields[i];'
-            . 'if(e.tagName==="SELECT"){if(e.value!=="")return;e.value=String(f);e.dispatchEvent(new Event("change",{bubbles:true}));return;}'
-            . 'if(e.type==="radio"&&e.checked&&e.value!=="")return;}'
-            . 'for(i=0;i<fields.length;i++){if(fields[i].type==="radio"&&fields[i].value===String(f)){fields[i].checked=true;fields[i].dispatchEvent(new Event("change",{bubbles:true}));}}}'
-            . 'document.addEventListener("change",function(e){fill(e.target);});'
-            . '})(' . $data . ');');
+        // Nacht-Review 12.12., Nr. 16: no script written into the page — the asset reads what it needs from this attribute.
+        wp_enqueue_script('taxmod-label-workplace-preselect', Plugin::url('assets/workplace-preselect.js'), [], Plugin::VERSION, true);
+
+        return '<span hidden data-taxmod-workplace-preselect="' . esc_attr((string) $data) . '"></span>';
+    }
+
+    /** The page of a place is the stock's: the address its scan opens (filter `taxmod_scan_links`, nothing is read). Escaped. */
+    private static function placeLink(int $place, string $label): string
+    {
+        $links = (array) apply_filters('taxmod_scan_links', [], 'O', $place);
+        $url   = reset($links);
+
+        return is_string($url) && $url !== '' ? LabelButton::link($url, $label) : esc_html($label);
     }
 
     private function facts(int $place, LabelService $service): string
@@ -156,7 +163,7 @@ final class WorkplacesPage
         $rows      = '';
         foreach ($printers as $id => $printer) {
             $labels = implode(', ', array_unique(array_map(static fn (int $t): string => (string) ($catalog->get($t)['name'] ?? '#' . $t), $printer['allows'] ?? [])));
-            $rows  .= '<tr><th scope="row" class="taxmod-width-14em">' . esc_html(($id === $workplace?->defaultPrinter ? '★ ' : '') . (string) ($printer['name'] ?? '#' . $id)) . '</th>'
+            $rows  .= '<tr><th scope="row" class="taxmod-width-14em">' . esc_html($id === $workplace?->defaultPrinter ? '★ ' : '') . LabelButton::link(PrintersPage::url(['satz' => $id]), (string) ($printer['name'] ?? '#' . $id)) . '</th>'
                 . '<td>' . esc_html((string) ($printer['roll_name'] ?? '') ?: '—') . '<br><span class="description">' . esc_html($labels ?: __('keine Etiketten', 'taxmod-label')) . '</span></td></tr>';
         }
 

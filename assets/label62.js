@@ -322,22 +322,24 @@
 		});
 	}
 
-	// D-1517: a line at the bottom of the page saying what the print service did.
-	function notice(text) {
-		var box = document.querySelector('.taxmod-label62-notice');
-
-		if (!box) {
-			box = document.createElement('div');
-			box.className = 'taxmod-label62-notice';
-			box.setAttribute('role', 'status');
-			box.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:100000;max-width:420px;padding:8px 12px;background:#fff;border-left:4px solid #2271b1;box-shadow:0 1px 4px rgba(0,0,0,.3)';
-			document.body.appendChild(box);
+	// D-1517: what the print service did. Nacht-Review 12.12., Nr. 15: said in the page's message field through the event
+	// `taxmod:message` (D-1203), as the label button does — no box of its own and no browser dialog. A page without the field
+	// (nobody cancels the event) shows the shared toast. tone: 'ok', 'bad' or 'info'.
+	function say(text, tone) {
+		if (!text) {
+			return;
 		}
 
-		box.textContent = text;
+		var told = new CustomEvent('taxmod:message', { detail: { text: text, tone: tone || 'info' }, cancelable: true });
 
-		clearTimeout(box.hideAt);
-		box.hideAt = setTimeout(function () { box.remove(); }, 20000);
+		if (document.dispatchEvent(told)) {
+			document.querySelectorAll('.taxmod-toast').forEach(function (old) { old.remove(); });
+			var box = document.createElement('div');
+			box.className = 'taxmod-toast ' + (tone === 'bad' ? 'taxmod-toast-bad' : 'taxmod-toast-ok');
+			box.setAttribute('role', 'status');
+			box.textContent = text;
+			document.body.appendChild(box);
+		}
 	}
 
 	function post(fields) {
@@ -373,12 +375,12 @@
 					}
 
 					if (data.done) {
-						notice(data.message || '');
+						say(data.message || '', data.ok ? 'ok' : 'bad');
 						return done(!!data.ok);
 					}
 
 					if (data.waiting) {
-						notice(data.waiting);
+						say(data.waiting, 'info');
 					}
 
 					return Date.now() - started > WAIT * 1000 ? done(true) : setTimeout(ask, 2000);
@@ -398,7 +400,7 @@
 					return state;
 				}
 
-				notice(service.sending);
+				say(service.sending, 'info');
 
 				return new Promise(function (done) { label.toBlob(done, 'image/png'); }).then(function (png) {
 					// D-1595: a picture drawn elsewhere names its job itself (the insert is no «Porto»); the caption stays what is stamped.
@@ -409,14 +411,14 @@
 					var data = answer.data || {};
 
 					if (!answer.success) {
-						notice(data.message || '');
+						say(data.message || '', 'bad');
 						return 'browser';
 					}
 
-					notice(data.message);
+					say(data.message, 'info');
 					return watch(data.job).then(function (printed) { return printed ? 'sent' : 'browser'; });
 				}).catch(function (failure) {
-					notice(failure.message);
+					say(failure.message, 'bad');
 					return 'browser';
 				});
 			});
@@ -441,7 +443,7 @@
 			var data = answer.data || {};
 
 			if (!answer.success) {
-				notice(data.message || '');
+				say(data.message || '', 'bad');
 				return 'browser';
 			}
 
@@ -489,7 +491,7 @@
 				});
 			});
 		}).catch(function (failure) {
-			notice(failure.message);
+			say(failure.message, 'bad');
 			return 'browser';
 		});
 	}
@@ -499,7 +501,7 @@
 	function run(source, caption, options) {
 		return labels(source, !!(options && options.cutMarks)).then(function (pages) {
 			if (!pages.length) {
-				window.alert(taxmodLabel62.empty);
+				say(taxmodLabel62.empty, 'bad');
 				return false;
 			}
 
@@ -513,7 +515,7 @@
 				return state === 'sent' ? true : print(pages, caption).then(function () { return true; });
 			});
 		}).catch(function (failure) {
-			window.alert(taxmodLabel62.failed + ' ' + failure.message);
+			say(taxmodLabel62.failed + ' ' + failure.message, 'bad');
 			return false;
 		});
 	}
@@ -540,7 +542,7 @@
 
 			return print(pages, caption).then(function () { return true; });
 		}).catch(function (failure) {
-			window.alert(taxmodLabel62.failed + ' ' + failure.message);
+			say(taxmodLabel62.failed + ' ' + failure.message, 'bad');
 			return false;
 		});
 	}
@@ -562,6 +564,8 @@
 	taxmodLabel62.runPicture = runPicture;
 	taxmodLabel62.pick = pick;
 	taxmodLabel62.lines = lines;
+	// The one way a script around the 62 mm print says something (the Versand's stamp upload, the eBay label).
+	taxmodLabel62.say = say;
 
 	document.addEventListener('click', function (event) {
 		var button = event.target.closest('[data-taxmod-label62-pick]');
