@@ -96,7 +96,7 @@ Alle Elemente haben `x`, `y`, `w`, `h` in mm ab der linken oberen Ecke, dazu `ex
 
 | `fit` | Verhalten |
 |---|---|
-| `shrink` (Standard) | Die Schrift wird kleiner, bis der Text in den Rahmen passt. |
+| `shrink` (Standard) | Die Schrift wird kleiner, bis der Text in den Rahmen passt. Mit `lines` > 1 (Stefan 12.12.2026): erst auf die Zeilen umbrechen, ein Wort ab 12 Buchstaben, das breiter als die Zeile ist, an einer Silbe trennen; erst danach verkleinern. Passt es auch bei 7 pt nicht, bleiben die Zeilen stehen und die letzte endet mit «…». Teilenummern (mit Ziffern) werden nicht an Silben getrennt. |
 | `grow-down` | Die Schrift bleibt bei `pt`, der Text bricht um, der Rahmen wird höher. |
 | `grow-right` | Die Schrift bleibt bei `pt`, eine Zeile, der Rahmen wird breiter. |
 
