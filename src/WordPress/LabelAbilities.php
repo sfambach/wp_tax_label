@@ -74,7 +74,7 @@ final class LabelAbilities
             'values' => ['type' => 'object'], 'dpi' => ['type' => 'number', 'minimum' => 50, 'maximum' => 2400], 'as' => ['type' => 'string', 'enum' => ['svg', 'pdf'], 'default' => 'svg'],
         ], $this->preview(...), true);
 
-        $ability(self::PRINT, __('Print a label', 'taxmod-label'), __('Queues one label for the print service, built as the label dialog builds it: code (M-<material>, P-<lot>, O-/K-<place>), label (record id of a label; empty: the one the print rule chooses, as the print button preselects — for a place its place type), printer (record id; empty: that of the rule, else the first whose roll allows the label), copies (empty: the count of the rule, else of the label). dry_run: true answers what would print and queues nothing. pdf: true adds the label as base64 PDF. Returns the job id; follow it with taxmod/print-jobs.', 'taxmod-label'), [
+        $ability(self::PRINT, __('Print a label', 'taxmod-label'), __('Queues one label for the print service, built as the label dialog builds it: code (M-<material>, P-<lot>, O-/K-<place>; the letter of a place is taken from its number range: K- for a box, O- for a fixed place, whichever was given), label (record id of a label; empty: the one the print rule chooses, as the print button preselects — for a place its place type), printer (record id; empty: that of the rule, else the first whose roll allows the label), copies (empty: the count of the rule, else of the label). dry_run: true answers what would print and queues nothing. pdf: true adds the label as base64 PDF. Returns the job id; follow it with taxmod/print-jobs.', 'taxmod-label'), [
             'code' => ['type' => 'string', 'pattern' => '^[A-Za-z]-[0-9]+$'], 'label' => ['type' => 'integer', 'minimum' => 1], 'printer' => ['type' => 'integer', 'minimum' => 1],
             'copies' => ['type' => 'integer', 'minimum' => 1, 'maximum' => LabelButton::MAX_COPIES], 'dry_run' => ['type' => 'boolean', 'default' => false], 'pdf' => ['type' => 'boolean', 'default' => false],
         ], $this->print(...), false, false, ['code']);
@@ -194,13 +194,19 @@ final class LabelAbilities
         if (! is_array($found) || ! is_array($found['template'] ?? null)) {
             throw LabelError::notALabel($code . ' / #' . $template);
         }
+        // Stefan 13.12.: the owning module names the code by its number range (a box K-, a fixed place O-); a wrong letter given is corrected.
+        $asked = $code;
+        $owned = strtoupper((string) ($found['code'] ?? ''));
+        if ($owned !== '' && LabelKinds::isCode($owned) && explode('-', $owned, 2)[1] === $id) {
+            $code = $owned;
+        }
         $copies = LabelButton::copies((int) ($input['copies'] ?? $found['copies'] ?? 1));
         $label  = new LabelContent($code, (string) ($found['title'] ?? $code), (string) ($found['subtitle'] ?? ''));
         $filled = LabelButton::filled($label, LabelButton::expanded($found['template']));
         if ($filled === null) {
             throw LabelError::notALabel('#' . $template);
         }
-        $answer = ['code' => $code, 'title' => $label->title, 'label' => $filled->templateName, 'queue' => $filled->printer?->queue ?? '', 'copies' => $copies, 'values' => $filled->values];
+        $answer = ($asked === $code ? [] : ['asked' => $asked]) + ['code' => $code, 'title' => $label->title, 'label' => $filled->templateName, 'queue' => $filled->printer?->queue ?? '', 'copies' => $copies, 'values' => $filled->values];
         if (! empty($input['pdf'])) {
             // D-1239: one copy, as the dialog's preview draws it (D-1228).
             $answer['pdf'] = base64_encode(LabelRender::run([['label' => $label, 'copies' => 1, 'filled' => $filled]], LabelRender::TO_PDF, true)['pdf'] ?? '');
