@@ -195,7 +195,8 @@ final class LabelAbilities
             throw LabelError::notALabel($code . ' / #' . $template);
         }
         // Stefan 13.12.: the owning module names the letter as its print button prints it (a box K-, a fixed place O-); the asked one may be wrong.
-        $own = strtoupper(trim((string) ($found['code'] ?? '')));
+        $asked = $code;
+        $own   = strtoupper(trim((string) ($found['code'] ?? '')));
         if ($own !== '' && LabelKinds::isCode($own) && explode('-', $own, 2)[1] === $id) {
             $code = $own;
         }
@@ -205,7 +206,7 @@ final class LabelAbilities
         if ($filled === null) {
             throw LabelError::notALabel('#' . $template);
         }
-        $answer = ['code' => $code, 'title' => $label->title, 'label' => $filled->templateName, 'queue' => $filled->printer?->queue ?? '', 'copies' => $copies, 'values' => $filled->values];
+        $answer = ($asked === $code ? [] : ['asked' => $asked]) + ['code' => $code, 'title' => $label->title, 'label' => $filled->templateName, 'queue' => $filled->printer?->queue ?? '', 'copies' => $copies, 'values' => $filled->values];
         if (! empty($input['pdf'])) {
             // D-1239: one copy, as the dialog's preview draws it (D-1228).
             $answer['pdf'] = base64_encode(LabelRender::run([['label' => $label, 'copies' => 1, 'filled' => $filled]], LabelRender::TO_PDF, true)['pdf'] ?? '');

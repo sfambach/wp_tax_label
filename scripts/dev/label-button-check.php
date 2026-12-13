@@ -138,5 +138,20 @@ $none = $draw(['no_rule' => true]);
 $claim('ohne greifende Druckregel nennt der Dialog das und verlinkt die Druckregeln', str_contains($none, 'Keine Druckregel greift') && str_contains($none, 'notice-warning') && str_contains($none, 'taxmod-regeln'));
 $claim('ohne die Marke kein solcher Hinweis', ! str_contains($draw([]), 'Keine Druckregel greift'));
 
+// 8 — Stefan 13.12.: label_print takes the letter the owning module names (a box K-, as the print button); a wrong one is corrected and shown.
+$kinds = static fn (mixed $k): array => (is_array($k) ? $k : []) + ['O' => 'Ort', 'K' => 'Kiste'];
+$box   = static fn (?array $found, string $prefix, int $id): ?array => $found ?? ($id === 136433 && in_array($prefix, ['O', 'K'], true)
+    ? ['code' => 'K-136433', 'title' => 'Box', 'subtitle' => '', 'copies' => 2, 'template' => ['name' => '62×30', 'format' => $layouts[11][1], 'layout' => $layouts[11][2]]]
+    : null);
+add_filter('taxmod_label_kinds', $kinds, 1);
+add_filter('taxmod_label_for', $box, 1, 3);
+$ability = new TaxmodLabel\WordPress\LabelAbilities();
+$wrong   = $ability->print(['code' => 'O-136433', 'dry_run' => true]);
+$right   = $ability->print(['code' => 'K-136433', 'dry_run' => true]);
+remove_filter('taxmod_label_for', $box, 1);
+remove_filter('taxmod_label_kinds', $kinds, 1);
+$claim('label_print: eine Box als O- gefragt druckt K- und nennt das Gefragte in «asked»', ($wrong['code'] ?? '') === 'K-136433' && ($wrong['asked'] ?? '') === 'O-136433' && ($wrong['job'] ?? null) === 0);
+$claim('label_print: richtig gefragt bleibt das Kürzel, ohne «asked»', ($right['code'] ?? '') === 'K-136433' && ! isset($right['asked']));
+
 echo $failed === 0 ? "\nlabel-button-check: all claims hold\n" : "\nlabel-button-check: {$failed} claim(s) FAILED\n";
 exit($failed === 0 ? 0 : 1);
