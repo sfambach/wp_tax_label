@@ -74,7 +74,7 @@ final class LabelAbilities
             'values' => ['type' => 'object'], 'dpi' => ['type' => 'number', 'minimum' => 50, 'maximum' => 2400], 'as' => ['type' => 'string', 'enum' => ['svg', 'pdf'], 'default' => 'svg'],
         ], $this->preview(...), true);
 
-        $ability(self::PRINT, __('Print a label', 'taxmod-label'), __('Queues one label for the print service, built as the label dialog builds it: code (M-<material>, P-<lot>, O-/K-<place>), label (record id of a label; empty: the one the print rule chooses, as the print button preselects — for a place its place type), printer (record id; empty: that of the rule, else the first whose roll allows the label), copies (empty: the count of the rule, else of the label). dry_run: true answers what would print and queues nothing. pdf: true adds the label as base64 PDF. Returns the job id; follow it with taxmod/print-jobs.', 'taxmod-label'), [
+        $ability(self::PRINT, __('Print a label', 'taxmod-label'), __('Queues one label for the print service, built as the label dialog builds it: code (M-<material>, P-<lot>, O-/K-<place>; the letter of a place is set as the print button sets it: K- for a movable place, O- for a fixed one, whichever was given), label (record id of a label; empty: the one the print rule chooses, as the print button preselects — for a place its place type), printer (record id; empty: that of the rule, else the first whose roll allows the label), copies (empty: the count of the rule, else of the label). dry_run: true answers what would print and queues nothing. pdf: true adds the label as base64 PDF. Returns the job id; follow it with taxmod/print-jobs.', 'taxmod-label'), [
             'code' => ['type' => 'string', 'pattern' => '^[A-Za-z]-[0-9]+$'], 'label' => ['type' => 'integer', 'minimum' => 1], 'printer' => ['type' => 'integer', 'minimum' => 1],
             'copies' => ['type' => 'integer', 'minimum' => 1, 'maximum' => LabelButton::MAX_COPIES], 'dry_run' => ['type' => 'boolean', 'default' => false], 'pdf' => ['type' => 'boolean', 'default' => false],
         ], $this->print(...), false, false, ['code']);
@@ -193,6 +193,11 @@ final class LabelAbilities
         $found = apply_filters('taxmod_label_for', null, $prefix, (int) $id, $template, $printer);
         if (! is_array($found) || ! is_array($found['template'] ?? null)) {
             throw LabelError::notALabel($code . ' / #' . $template);
+        }
+        // Stefan 13.12.: the owning module names the letter as its print button prints it (a box K-, a fixed place O-); the asked one may be wrong.
+        $own = strtoupper(trim((string) ($found['code'] ?? '')));
+        if ($own !== '' && LabelKinds::isCode($own) && explode('-', $own, 2)[1] === $id) {
+            $code = $own;
         }
         $copies = LabelButton::copies((int) ($input['copies'] ?? $found['copies'] ?? 1));
         $label  = new LabelContent($code, (string) ($found['title'] ?? $code), (string) ($found['subtitle'] ?? ''));
