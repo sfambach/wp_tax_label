@@ -94,7 +94,7 @@ final class PostageLabelTest extends TestCase
 
         // Prüftor Check 59: the insert's dialog says «Beilage … drucken», not «Porto-Etikett drucken»; the postage label stays as it was.
         self::assertStringContainsString("public static function postageDialog(array \$printers, string \$title = '', string \$caption = ''): string", $button);
-        self::assertStringContainsString("\$title !== '' ? sprintf(__('%s drucken', 'taxmod-label'), \$title) : __('Porto-Etikett drucken', 'taxmod-label')", $button);
+        self::assertStringContainsString("\$title !== '' ? sprintf(__('Print %s', 'taxmod-label'), \$title) : __('Print postage label', 'taxmod-label')", $button);
         self::assertStringContainsString('esc_html($heading)', $button);
         self::assertStringContainsString('esc_html($text)', $button);
         self::assertMatchesRegularExpression('/if \(pages\[0\] && pages\[0\]\.jobTitle\) \{\s+fields\.title = pages\[0\]\.jobTitle;/', $script);

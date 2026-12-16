@@ -263,7 +263,7 @@ final class LabelService
             $names = $this->recordNames($twice);
             throw new \RuntimeException(sprintf(
                 /* translators: %s: the places standing twice */
-                __('Derselbe Platz steht mit derselben Funktion zweimal am Arbeitsplatz: %s', 'taxmod-label'),
+                __('The same place is at the workplace twice with the same function: %s', 'taxmod-label'),
                 implode(', ', array_map(static fn (int $place): string => $names[$place] ?? '#' . $place, $twice))
             ));
         }

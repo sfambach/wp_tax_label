@@ -74,20 +74,20 @@ final class WorkplaceSwitch
         $name = $menu->currentName();
         $bar->add_node([
             'id'    => 'taxmod-workplace',
-            'title' => esc_html($name === '' ? __('Kein Arbeitsplatz', 'taxmod-label') : sprintf(/* translators: %s: workplace */ __('Arbeitsplatz: %s', 'taxmod-label'), $name)),
+            'title' => esc_html($name === '' ? __('No workplace', 'taxmod-label') : sprintf(/* translators: %s: workplace */ __('Workplace: %s', 'taxmod-label'), $name)),
             'href'  => current_user_can(\Taxmod\WordPress\Rights::CONFIGURE) ? WorkplacesPage::url() : false,
         ]);
         foreach ($menu->choices() as $choice) {
             $bar->add_node([
                 'parent' => 'taxmod-workplace',
                 'id'     => 'taxmod-workplace-' . $choice['id'],
-                'title'  => ($choice['current'] ? '✓ ' : '') . esc_html($choice['id'] === 0 ? __('— kein Arbeitsplatz —', 'taxmod-label') : $choice['name']),
+                'title'  => ($choice['current'] ? '✓ ' : '') . esc_html($choice['id'] === 0 ? __('— no workplace —', 'taxmod-label') : $choice['name']),
                 'href'   => self::url($choice['id']),
             ]);
         }
         // D-1586: only who may set workplaces up is shown the way there.
         if (current_user_can(\Taxmod\WordPress\Rights::CONFIGURE)) {
-            $bar->add_node(['parent' => 'taxmod-workplace', 'id' => 'taxmod-workplace-manage', 'title' => esc_html__('Arbeitsplätze verwalten', 'taxmod-label'), 'href' => WorkplacesPage::url()]);
+            $bar->add_node(['parent' => 'taxmod-workplace', 'id' => 'taxmod-workplace-manage', 'title' => esc_html__('Manage workplaces', 'taxmod-label'), 'href' => WorkplacesPage::url()]);
         }
     }
 
@@ -95,14 +95,14 @@ final class WorkplaceSwitch
     public static function handle(): never
     {
         if (! current_user_can(\Taxmod\WordPress\Rights::VIEW)) {
-            wp_die(esc_html__('Keine Berechtigung.', 'taxmod-label'), '', ['response' => 403]);
+            wp_die(esc_html__('No permission.', 'taxmod-label'), '', ['response' => 403]);
         }
         check_admin_referer(self::ACTION);
         $place = absint($_GET['platz'] ?? 0);
         $menu  = self::menu();
         if ($menu === null || ! $menu->allows($place)) {
             // Nacht-Review 12.12., Nr. 36: a refused switch says why, in the page's message field — it came back without a word.
-            \Taxmod\WordPress\Admin\ListPage::fail(__('Arbeitsplatz nicht gewechselt: diesen Arbeitsplatz gibt es nicht mehr (gelöscht oder im Papierkorb).', 'taxmod-label'));
+            \Taxmod\WordPress\Admin\ListPage::fail(__('Workplace not changed: this workplace no longer exists (deleted or in the trash).', 'taxmod-label'));
         }
         update_user_meta(get_current_user_id(), LabelService::WORKPLACE_META, $place);
         wp_safe_redirect(wp_get_referer() ?: admin_url());
@@ -121,7 +121,7 @@ final class WorkplaceSwitch
             array_filter($menu->choices(), static fn (array $choice): bool => $choice['id'] > 0)
         ));
 
-        return wp_get_admin_notice(esc_html__('Kein Arbeitsplatz gewählt — der Druckdialog zeigt alle Drucker. Wo bist du?', 'taxmod-label') . ' ' . $links, ['type' => 'info']);
+        return wp_get_admin_notice(esc_html__('No workplace chosen — the print dialog shows all printers. Where are you?', 'taxmod-label') . ' ' . $links, ['type' => 'info']);
     }
 
     public static function notice(): void

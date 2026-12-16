@@ -59,7 +59,7 @@ final class PrintersPage
     public static function handle(): void
     {
         if (! current_user_can(\Taxmod\WordPress\Rights::CONFIGURE)) {
-            ListPage::fail(__('Keine Berechtigung.', 'taxmod-label'), self::url());
+            ListPage::fail(__('No permission.', 'taxmod-label'), self::url());
         }
         ListPage::nonce(self::ACTION);
         $doing = sanitize_text_field(wp_unslash((string) ($_POST['do'] ?? 'roll')));
@@ -77,7 +77,7 @@ final class PrintersPage
             ListPage::act(static function () use ($key): string {
                 $formats = LabelFormat::shipped();
                 if (! isset($formats[$key])) {
-                    throw new \RuntimeException(__('Unbekanntes Format.', 'taxmod-label'));
+                    throw new \RuntimeException(__('Unknown format.', 'taxmod-label'));
                 }
                 $jobs = LabelRender::run([['label' => LabelContent::sample(), 'copies' => 1, 'format' => $formats[$key]]], LabelRender::TO_SERVICE)['jobs'];
 
@@ -123,22 +123,22 @@ final class PrintersPage
                 . '<td class="taxmod-right"><form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" class="taxmod-inline">'
                 . '<input type="hidden" name="action" value="' . esc_attr(self::ACTION) . '">' . wp_nonce_field(self::ACTION, '_wpnonce', true, false)
                 /* translators: %s: format */
-                . ListPage::iconButton(ListPage::ICON_PRINT, sprintf(__('Testdruck: %s', 'taxmod-label'), LabelRender::formatName($format)), '', 'do', 'test:' . $format->key) . '</form></td></tr>';
+                . ListPage::iconButton(ListPage::ICON_PRINT, sprintf(__('Test print: %s', 'taxmod-label'), LabelRender::formatName($format)), '', 'do', 'test:' . $format->key) . '</form></td></tr>';
         }
 
-        return ['kinds' => __('Feste Formate', 'taxmod-label'), 'count' => count(LabelFormat::shipped()), 'hint' => __('Der Testdruck geht mit einem Beispiel an den Druckdienst.', 'taxmod-label'),
-            'bar' => Bar::list(''), 'table' => Table::list([[__('Format', 'taxmod-label'), ''], [__('Größe', 'taxmod-label'), '9em']], $body, '', false, '8em')];
+        return ['kinds' => __('Fixed formats', 'taxmod-label'), 'count' => count(LabelFormat::shipped()), 'hint' => __('The test print goes to the print service with an example.', 'taxmod-label'),
+            'bar' => Bar::list(''), 'table' => Table::list([[__('Format', 'taxmod-label'), ''], [__('Size', 'taxmod-label'), '9em']], $body, '', false, '8em')];
     }
 
     /** Einstellungen › Druck › Allgemein: settings that hold for every printer, starting with the dialog's preview switch. */
     public function general(): string
     {
-        $switch = '<input type="hidden" name="' . esc_attr(LabelButton::PREVIEW_OPTION) . '" value="0"><label class="taxmod-space-right">' . ListPage::field(InputKind::Tick, LabelButton::PREVIEW_OPTION, '1', ['checked' => (string) (LabelButton::previewShown()) === '1']) . ' ' . esc_html__('Vorschau des Etiketts im Druckdialog zeigen', 'taxmod-label') . '</label>';
+        $switch = '<input type="hidden" name="' . esc_attr(LabelButton::PREVIEW_OPTION) . '" value="0"><label class="taxmod-space-right">' . ListPage::field(InputKind::Tick, LabelButton::PREVIEW_OPTION, '1', ['checked' => (string) (LabelButton::previewShown()) === '1']) . ' ' . esc_html__('Show the label preview in the print dialog', 'taxmod-label') . '</label>';
 
         // Design-Crawl 09.12. (D-1665): the page kind «Einstellungen».
-        return Screen::settings(__('Druck – Allgemein', 'taxmod-label'), '', '', (isset($_GET['vorschau']) ? '<div class="notice notice-success inline"><p>' . esc_html__('Gespeichert.', 'taxmod-label') . '</p></div>' : '')
-            . '<h2>' . esc_html__('Druckdialog', 'taxmod-label') . '</h2>'
-            . '<p>' . self::form('preview', $switch, __('Speichern', 'taxmod-label')) . '</p>', (string) TAXMOD_LABEL_VERSION, __('Logistik', 'taxmod-label'));
+        return Screen::settings(__('Print – General', 'taxmod-label'), '', '', (isset($_GET['vorschau']) ? '<div class="notice notice-success inline"><p>' . esc_html__('Saved.', 'taxmod-label') . '</p></div>' : '')
+            . '<h2>' . esc_html__('Print dialog', 'taxmod-label') . '</h2>'
+            . '<p>' . self::form('preview', $switch, __('Save', 'taxmod-label')) . '</p>', (string) TAXMOD_LABEL_VERSION, __('Logistics', 'taxmod-label'));
     }
 
     public function render(): string
@@ -146,7 +146,7 @@ final class PrintersPage
         $service = new LabelService();
         $s       = $service->structure();
         if (! $s->hasNode('label_printer') || ! $s->hasNode('label_roll')) {
-            return Screen::settings(__('Drucker', 'taxmod-label'), '', '', '<p class="description">' . esc_html__('Das Modell kennt noch keine Drucker und Rollen.', 'taxmod-label') . '</p>', (string) TAXMOD_LABEL_VERSION, __('Logistik', 'taxmod-label'));
+            return Screen::settings(__('Printer', 'taxmod-label'), '', '', '<p class="description">' . esc_html__('The model knows no printers and rolls yet.', 'taxmod-label') . '</p>', (string) TAXMOD_LABEL_VERSION, __('Logistics', 'taxmod-label'));
         }
         $catalog  = $service->catalog();
         $active   = $catalog->printerList();
@@ -168,30 +168,30 @@ final class PrintersPage
                 // Stefan, 2026-11-18: the set-up stands in the printer's own view, not in the list.
                 . '<td><a href="' . esc_url(self::url(['satz' => $id])) . '"><strong>' . esc_html($name) . '</strong></a></td>'
                 . '<td>' . ($state === null ? '—' : self::activeSwitch($id, $name, $on)) . '</td>'
-                . '<td>' . esc_html($printer !== null ? $printer['queue'] : ($on ? __('— (Warteschlange oder Rolle fehlt)', 'taxmod-label') : '—')) . '</td>'
+                . '<td>' . esc_html($printer !== null ? $printer['queue'] : ($on ? __('— (queue or roll missing)', 'taxmod-label') : '—')) . '</td>'
                 . '<td>' . esc_html(($printer['dpi'] ?? 0) > 0 ? $printer['dpi'] . ' dpi' : '203 dpi*') . '</td>'
                 . '<td>' . self::rollLink($printer, $rolls) . '</td>'
                 . '<td>' . $allowed($printer) . '</td>'
                 . '<td class="taxmod-right taxmod-nowrap">' . $this->changeRollDialog($id, $name, $rolls, $service) . ' ' . ListPage::openButton(self::url(['satz' => $id])) . '</td></tr>';
         }
         $none = self::none(...);
-        $help = '<details class="taxmod-help taxmod-flush taxmod-space-below-1em"><summary><strong>' . esc_html__('Neues Etikett einrichten', 'taxmod-label') . '</strong></summary><ol>'
-            . '<li>' . esc_html__('Unter Etiketten das Etikett anlegen: Größe, Rolle, Anzahl, Layout.', 'taxmod-label') . '</li>'
-            . '<li>' . esc_html__('Bei der Rolle eintragen, auf der es gedruckt wird.', 'taxmod-label') . '</li>'
-            . '<li>' . esc_html__('Kennt der Drucker die Größe nicht nach Millimetern, die Größe am Drucker anlegen und unter «Seitengrößen» als «BreitexHöhe=Name» eintragen — wie, steht in seiner Einrichtung.', 'taxmod-label') . '</li>'
-            . '<li>' . esc_html__('Testdruck aus dem Etikett; verschoben oder blass: Versatz, Zeilenlänge oder Layout anpassen.', 'taxmod-label') . '</li>'
+        $help = '<details class="taxmod-help taxmod-flush taxmod-space-below-1em"><summary><strong>' . esc_html__('Set up a new label', 'taxmod-label') . '</strong></summary><ol>'
+            . '<li>' . esc_html__('Create the label under Labels: size, roll, copies, layout.', 'taxmod-label') . '</li>'
+            . '<li>' . esc_html__('Enter it at the roll it is printed on.', 'taxmod-label') . '</li>'
+            . '<li>' . esc_html__('If the printer does not know the size by millimetres, create the size at the printer and enter it under «Page sizes» as «WidthxHeight=Name» — how is described in its setup.', 'taxmod-label') . '</li>'
+            . '<li>' . esc_html__('Test print from the label; shifted or faint: adjust offset, line length or layout.', 'taxmod-label') . '</li>'
             . '</ol></details>';
 
         // Design-Crawl 09.12. (D-1665): the page kind «Liste» — the printers, then the fixed formats with their test print.
-        return Screen::list(__('Drucker', 'taxmod-label'), [[
+        return Screen::list(__('Printer', 'taxmod-label'), [[
             'notice' => (isset($_GET['gewechselt']) ? self::rollChanged() : '')
-                . (isset($_GET['testdruck']) ? '<div class="notice notice-success inline"><p>' . esc_html(sprintf(/* translators: %d: job number */ __('Testdruck wartet als Auftrag %d auf den Druckdienst.', 'taxmod-label'), absint($_GET['testdruck']))) . '</p></div>' : ''),
-            'kinds'  => __('Drucker', 'taxmod-label'),
+                . (isset($_GET['testdruck']) ? '<div class="notice notice-success inline"><p>' . esc_html(sprintf(/* translators: %d: job number */ __('Test print is waiting as job %d for the print service.', 'taxmod-label'), absint($_GET['testdruck']))) . '</p></div>' : ''),
+            'kinds'  => __('Printer', 'taxmod-label'),
             'count'  => count($printers),
             'bar'    => $help . Bar::list(''),
-            'table'  => Table::list([[__('Drucker', 'taxmod-label'), '14em'], [__('Aktiv', 'taxmod-label'), '5em'], [__('Warteschlange', 'taxmod-label'), '12em'], [__('Auflösung', 'taxmod-label'), '7em'], [__('Eingelegte Rolle', 'taxmod-label'), '14em'], [__('Erlaubte Etiketten', 'taxmod-label'), '']], $body === '' ? $none(6) : $body)
-                . '<p class="description">' . esc_html__('* ohne Angabe am Drucker prüft der Editor die Codes für 203 dpi.', 'taxmod-label') . '</p>',
-        ], $this->testPrints()], '', (string) TAXMOD_LABEL_VERSION, __('Logistik', 'taxmod-label'));
+            'table'  => Table::list([[__('Printer', 'taxmod-label'), '14em'], [__('Active', 'taxmod-label'), '5em'], [__('Queue', 'taxmod-label'), '12em'], [__('Resolution', 'taxmod-label'), '7em'], [__('Loaded roll', 'taxmod-label'), '14em'], [__('Allowed labels', 'taxmod-label'), '']], $body === '' ? $none(6) : $body)
+                . '<p class="description">' . esc_html__('* without a value at the printer the editor checks the codes for 203 dpi.', 'taxmod-label') . '</p>',
+        ], $this->testPrints()], '', (string) TAXMOD_LABEL_VERSION, __('Logistics', 'taxmod-label'));
     }
 
     /** Einstellungen › Druck › Druckmedium: the rolls, each opened in the record editor. */
@@ -218,13 +218,13 @@ final class PrintersPage
                 . '<td class="taxmod-right">' . ListPage::openButton(self::mediaUrl(['satz' => $id])) . '</td></tr>';
         }
 
-        return Screen::list(__('Druckmedien', 'taxmod-label'), [[
-            'kinds' => __('Druckmedien', 'taxmod-label'),
+        return Screen::list(__('Print media', 'taxmod-label'), [[
+            'kinds' => __('Print media', 'taxmod-label'),
             'count' => count($rolls),
-            'hint'  => __('Ein Druckmedium nennt seine Art, seine Breite und die Etiketten, die darauf gedruckt werden dürfen. Welcher Drucker es kann, steht am Drucker unter «Druckmedien».', 'taxmod-label'),
+            'hint'  => __('A print medium names its kind, its width and the labels that may be printed on it. Which printer can take it is stated at the printer under «Print media».', 'taxmod-label'),
             'bar'   => Bar::list(''),
-            'table' => Table::list([[__('Druckmedium', 'taxmod-label'), ''], [__('Art', 'taxmod-label'), '12em'], [__('Drucker', 'taxmod-label'), '']], $rollBody === '' ? self::none(3) : $rollBody),
-        ]], '', (string) TAXMOD_LABEL_VERSION, __('Logistik', 'taxmod-label'));
+            'table' => Table::list([[__('Print medium', 'taxmod-label'), ''], [__('Kind', 'taxmod-label'), '12em'], [__('Printer', 'taxmod-label'), '']], $rollBody === '' ? self::none(3) : $rollBody),
+        ]], '', (string) TAXMOD_LABEL_VERSION, __('Logistics', 'taxmod-label'));
     }
 
     /**
@@ -272,7 +272,7 @@ final class PrintersPage
 
     private static function none(int $columns): string
     {
-        return '<tr class="no-items"><td class="colspanchange" colspan="' . esc_attr((string) ($columns + 2)) . '">' . esc_html__('Nichts gefunden.', 'taxmod-label') . '</td></tr>';
+        return '<tr class="no-items"><td class="colspanchange" colspan="' . esc_attr((string) ($columns + 2)) . '">' . esc_html__('Nothing found.', 'taxmod-label') . '</td></tr>';
     }
 
     /**
@@ -293,34 +293,34 @@ final class PrintersPage
         if ($isRoll) {
             $holders = array_filter($active, static fn (array $p): bool => ($p['roll_name'] ?? '') === $name);
             $facts   = [
-                [esc_html__('Art', 'taxmod-label'), esc_html($service->mediumKinds()[$record] ?? '—')],
-                [esc_html__('Drucker, die es können', 'taxmod-label'), self::printerNames($service->media(), $record, $printers)],
-                [esc_html__('Eingelegt in', 'taxmod-label'), implode(', ', array_map(static fn (int $id, array $p): string => LabelButton::link(self::url(['satz' => $id]), (string) $p['name']), array_keys($holders), $holders)) ?: '—'],
+                [esc_html__('Kind', 'taxmod-label'), esc_html($service->mediumKinds()[$record] ?? '—')],
+                [esc_html__('Printers that can take it', 'taxmod-label'), self::printerNames($service->media(), $record, $printers)],
+                [esc_html__('Loaded in', 'taxmod-label'), implode(', ', array_map(static fn (int $id, array $p): string => LabelButton::link(self::url(['satz' => $id]), (string) $p['name']), array_keys($holders), $holders)) ?: '—'],
             ];
             $actions = '';
         } else {
             $printer = $active[$record] ?? null;
             $howto   = $s->hasField('printer_setup') ? trim((string) $service->table('label_printer')->first($record, $s->field('printer_setup'))) : '';
             $facts   = array_merge([
-                [esc_html__('Eingelegte Rolle', 'taxmod-label'), self::rollLink($printer, $rolls)],
-                [esc_html__('Erlaubte Etiketten', 'taxmod-label'), $allowed($printer)],
-            ], $howto === '' ? [] : [[esc_html__('Einrichtung', 'taxmod-label'), esc_html($howto)]]);
+                [esc_html__('Loaded roll', 'taxmod-label'), self::rollLink($printer, $rolls)],
+                [esc_html__('Allowed labels', 'taxmod-label'), $allowed($printer)],
+            ], $howto === '' ? [] : [[esc_html__('Setup', 'taxmod-label'), esc_html($howto)]]);
             $actions = $this->changeRollDialog($record, $name, $rolls, $service, true);
         }
 
         // D-1521: the way back stands before the title in the page head; the toolbar keeps the page's buttons.
         // Design-Crawl 09.12. (D-1665): the page kind «Satz».
-        $kind = $isRoll ? __('Druckmedium', 'taxmod-label') : __('Drucker', 'taxmod-label');
+        $kind = $isRoll ? __('Print medium', 'taxmod-label') : __('Printer', 'taxmod-label');
 
         return Screen::record($kind, [
             'kind'      => $kind,
             'name'      => $name,
             'back'      => $here(),
-            'backLabel' => $isRoll ? __('Druckmedien', 'taxmod-label') : __('Drucker', 'taxmod-label'),
+            'backLabel' => $isRoll ? __('Print media', 'taxmod-label') : __('Printer', 'taxmod-label'),
             'bar'       => $actions === '' ? '' : Bar::buttons([$actions]),
             // D-1409: the facts in the shared read-only table.
             'details'   => (isset($_GET['gewechselt']) ? self::rollChanged() : '') . ListPage::beside($form, Table::plain([], $facts)),
-        ], (string) TAXMOD_LABEL_VERSION, __('Logistik', 'taxmod-label'));
+        ], (string) TAXMOD_LABEL_VERSION, __('Logistics', 'taxmod-label'));
     }
 
     /**
@@ -328,7 +328,7 @@ final class PrintersPage
      */
     private static function activeSwitch(int $printer, string $name, bool $on): string
     {
-        $title = sprintf($on ? /* translators: %s: printer */ __('%s abschalten', 'taxmod-label') : /* translators: %s: printer */ __('%s einschalten', 'taxmod-label'), $name);
+        $title = sprintf($on ? /* translators: %s: printer */ __('Switch off %s', 'taxmod-label') : /* translators: %s: printer */ __('Switch on %s', 'taxmod-label'), $name);
 
         return '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" class="taxmod-inline">'
             . '<input type="hidden" name="action" value="' . esc_attr(self::ACTION) . '"><input type="hidden" name="printer" value="' . esc_attr((string) $printer) . '">'
@@ -350,7 +350,7 @@ final class PrintersPage
             $s = (new LabelService())->structure();
             if ($s->hasNode('label_printer') && $nodeId === $s->node('label_printer') && $s->hasField('printer_loaded_roll')) {
                 // Stefan 2026-11-18: «Rolle wechseln» once, in the toolbar top left — the form shows the roll without a second button.
-                $claims[$s->field('printer_loaded_roll')] = ['label' => __('Rolle wechseln', 'taxmod-label'), 'url' => ''];
+                $claims[$s->field('printer_loaded_roll')] = ['label' => __('Change roll', 'taxmod-label'), 'url' => ''];
             }
         } catch (\RuntimeException) {
             return $claims;
@@ -361,7 +361,7 @@ final class PrintersPage
 
     private static function rollChanged(): string
     {
-        return '<div class="notice notice-success inline"><p>' . esc_html__('Rolle gewechselt: der Drucker druckt jetzt die Etiketten der neuen Rolle.', 'taxmod-label') . '</p></div>';
+        return '<div class="notice notice-success inline"><p>' . esc_html__('Roll changed: the printer now prints the labels of the new roll.', 'taxmod-label') . '</p></div>';
     }
 
     /**
@@ -380,17 +380,17 @@ final class PrintersPage
             // D-1441: only what this printer can take.
             $rolls = array_intersect_key($rolls, array_flip($media->of($printer)));
             if ($rolls === []) {
-                return '<span class="description">' . esc_html__('Keine Druckmedien eingetragen', 'taxmod-label') . '</span>';
+                return '<span class="description">' . esc_html__('No print media entered', 'taxmod-label') . '</span>';
             }
         }
-        $body = '<label class="taxmod-block">' . esc_html__('Welche Rolle ist jetzt eingelegt?', 'taxmod-label') . '<br>' . SelectMarkup::of('roll', $rolls, (string) $current, false, attributes: ['class' => 'taxmod-full-width']) . '</label>'
-            . '<p class="description">' . esc_html(sprintf(/* translators: %s: printer */ __('%s druckt danach nur die Etiketten, die diese Rolle erlaubt.', 'taxmod-label'), $name)) . '</p>';
+        $body = '<label class="taxmod-block">' . esc_html__('Which roll is loaded now?', 'taxmod-label') . '<br>' . SelectMarkup::of('roll', $rolls, (string) $current, false, attributes: ['class' => 'taxmod-full-width']) . '</label>'
+            . '<p class="description">' . esc_html(sprintf(/* translators: %s: printer */ __('%s then prints only the labels this roll allows.', 'taxmod-label'), $name)) . '</p>';
 
         return '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" class="taxmod-inline">'
             . '<input type="hidden" name="action" value="' . esc_attr(self::ACTION) . '"><input type="hidden" name="printer" value="' . esc_attr((string) $printer) . '">'
             . ($inRecord ? '<input type="hidden" name="satz" value="' . esc_attr((string) $printer) . '">' : '')
             . wp_nonce_field(self::ACTION, '_wpnonce', true, false)
-            . ListPage::dialogAction('taxmod-label-change-roll-' . $printer, __('Rolle wechseln', 'taxmod-label'), __('Rolle wechseln', 'taxmod-label'), $body, 'do', 'roll', __('Übernehmen', 'taxmod-label'))
+            . ListPage::dialogAction('taxmod-label-change-roll-' . $printer, __('Change roll', 'taxmod-label'), __('Change roll', 'taxmod-label'), $body, 'do', 'roll', __('Apply', 'taxmod-label'))
             . '</form>';
     }
 }

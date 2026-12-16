@@ -16,25 +16,25 @@ final class ProblemWords
     {
         $d    = $problem->details;
         $text = match ($problem->code) {
-            Problem::JSON         => sprintf(/* translators: %s: parser message */ __('Das JSON lässt sich nicht lesen: %s', 'taxmod-label'), (string) ($d['message'] ?? '')),
-            Problem::SHAPE        => __('Erwartet wird eine Liste von Elementen oder {"label": …, "elements": […]}.', 'taxmod-label'),
-            Problem::UNKNOWN_TYPE => sprintf(/* translators: %s: element type */ __('Unbekannter Typ «%s».', 'taxmod-label'), (string) ($d['type'] ?? '')),
-            Problem::NEEDS_FIELD  => __('Braucht ein Feld oder einen festen Text.', 'taxmod-label'),
-            Problem::NEEDS_MEDIA  => __('Braucht ein Bild aus der Mediathek.', 'taxmod-label'),
-            Problem::BAD_TURN     => __('Drehen gibt es nur an Texten: 0, 90, 180 oder 270 Grad.', 'taxmod-label'),
-            Problem::BAD_CAPTION  => __('Beschriftung gibt es nur an Codes: unten, oben, links oder rechts.', 'taxmod-label'),
-            Problem::NEEDS_BOX    => __('Braucht Lage und Größe (x, y ≥ 0; Breite, Höhe > 0).', 'taxmod-label'),
-            Problem::OUTSIDE      => sprintf(/* translators: 1: width, 2: height in mm */ __('Ragt über das Etikett (%1$s × %2$s mm).', 'taxmod-label'), (string) ($d['w'] ?? ''), (string) ($d['h'] ?? '')),
-            Problem::GREW_OUTSIDE => __('Der Text wächst über das Etikett hinaus.', 'taxmod-label'),
+            Problem::JSON         => sprintf(/* translators: %s: parser message */ __('The JSON cannot be read: %s', 'taxmod-label'), (string) ($d['message'] ?? '')),
+            Problem::SHAPE        => __('Expected is a list of elements or {"label": …, "elements": […]}.', 'taxmod-label'),
+            Problem::UNKNOWN_TYPE => sprintf(/* translators: %s: element type */ __('Unknown type «%s».', 'taxmod-label'), (string) ($d['type'] ?? '')),
+            Problem::NEEDS_FIELD  => __('Needs a field or a fixed text.', 'taxmod-label'),
+            Problem::NEEDS_MEDIA  => __('Needs an image from the media library.', 'taxmod-label'),
+            Problem::BAD_TURN     => __('Only texts can be rotated: 0, 90, 180 or 270 degrees.', 'taxmod-label'),
+            Problem::BAD_CAPTION  => __('Only codes have a caption: bottom, top, left or right.', 'taxmod-label'),
+            Problem::NEEDS_BOX    => __('Needs position and size (x, y ≥ 0; width, height > 0).', 'taxmod-label'),
+            Problem::OUTSIDE      => sprintf(/* translators: 1: width, 2: height in mm */ __('Sticks out over the label (%1$s × %2$s mm).', 'taxmod-label'), (string) ($d['w'] ?? ''), (string) ($d['h'] ?? '')),
+            Problem::GREW_OUTSIDE => __('The text grows beyond the label.', 'taxmod-label'),
             // D-1443: a warning when it is still drawn, a refusal only where not even one dot per module fits.
             Problem::TOO_SMALL    => $problem->error
-                ? sprintf(/* translators: 1: mm, 2: dpi */ __('Zu klein zum Scannen: braucht mindestens %1$s mm bei %2$s dpi.', 'taxmod-label'), (string) ($d['needMm'] ?? ''), (string) ($d['dpi'] ?? ''))
-                : sprintf(/* translators: 1: mm, 2: dpi */ __('Kleiner als empfohlen (%1$s mm bei %2$s dpi), Lesbarkeit prüfen.', 'taxmod-label'), (string) ($d['needMm'] ?? ''), (string) ($d['dpi'] ?? '')),
-            Problem::TOO_FLAT     => sprintf(/* translators: %s: mm */ __('Die Balken sind niedriger als %s mm; ein Handscanner trifft sie schlecht.', 'taxmod-label'), (string) ($d['minMm'] ?? '')),
-            Problem::BAD_VALUE    => sprintf(/* translators: 1: value, 2: what the code takes */ __('«%1$s» passt nicht in diesen Code: %2$s', 'taxmod-label'), (string) ($d['value'] ?? ''), self::codeRule((string) ($d['type'] ?? ''))),
-            Problem::NO_PICTURE   => sprintf(/* translators: %s: media id */ __('Bild %s fehlt in der Mediathek oder ist kein JPEG/PNG.', 'taxmod-label'), (string) ($d['media'] ?? '')),
-            Problem::BAD_SIZE     => __('Das Etikett braucht Breite und Höhe zwischen 1 und 500 mm.', 'taxmod-label'),
-            Problem::CUT          => __('Der Text passt nicht ganz und wird gekürzt.', 'taxmod-label'),
+                ? sprintf(/* translators: 1: mm, 2: dpi */ __('Too small to scan: needs at least %1$s mm at %2$s dpi.', 'taxmod-label'), (string) ($d['needMm'] ?? ''), (string) ($d['dpi'] ?? ''))
+                : sprintf(/* translators: 1: mm, 2: dpi */ __('Smaller than recommended (%1$s mm at %2$s dpi), check readability.', 'taxmod-label'), (string) ($d['needMm'] ?? ''), (string) ($d['dpi'] ?? '')),
+            Problem::TOO_FLAT     => sprintf(/* translators: %s: mm */ __('The bars are lower than %s mm; a hand scanner hits them badly.', 'taxmod-label'), (string) ($d['minMm'] ?? '')),
+            Problem::BAD_VALUE    => sprintf(/* translators: 1: value, 2: what the code takes */ __('«%1$s» does not fit into this code: %2$s', 'taxmod-label'), (string) ($d['value'] ?? ''), self::codeRule((string) ($d['type'] ?? ''))),
+            Problem::NO_PICTURE   => sprintf(/* translators: %s: media id */ __('Image %s is missing from the media library or is not a JPEG/PNG.', 'taxmod-label'), (string) ($d['media'] ?? '')),
+            Problem::BAD_SIZE     => __('The label needs width and height between 1 and 500 mm.', 'taxmod-label'),
+            Problem::CUT          => __('The text does not quite fit and is shortened.', 'taxmod-label'),
             default               => $problem->code,
         };
 
@@ -53,17 +53,17 @@ final class ProblemWords
     public static function ofError(LabelError $error): string
     {
         return match ($error->reason) {
-            'not_configured' => sprintf(/* translators: %s: structure key */ __('Das Modell der Etiketten ist noch nicht eingespielt: %s fehlt.', 'taxmod-label'), $error->detail),
-            'not_a_label'    => sprintf(/* translators: %s: id */ __('Kein Etikett: %s.', 'taxmod-label'), $error->detail),
-            'not_a_size'     => sprintf(/* translators: %s: given */ __('Keine Größe in ganzen Millimetern über 0: %s.', 'taxmod-label'), $error->detail),
-            'without_name'   => __('Ein Etikett braucht einen Namen.', 'taxmod-label'),
-            'in_use'         => sprintf(/* translators: %s: names */ __('Wird noch benutzt von: %s.', 'taxmod-label'), $error->detail),
-            'not_a_roll'     => sprintf(/* translators: %s: id */ __('Keine Rolle: %s.', 'taxmod-label'), $error->detail),
-            'not_a_medium'   => sprintf(/* translators: %s: printer */ __('%s kann dieses Druckmedium nicht; es steht nicht in seinen «Druckmedien».', 'taxmod-label'), $error->detail),
-            'not_postage'    => sprintf(/* translators: %s: why */ __('Diese Marke wird nicht gespeichert: %s.', 'taxmod-label'), $error->detail),
-            'not_postage_picture'  => sprintf(/* translators: %s: why */ __('Dieses Etikett wird nicht gedruckt: %s.', 'taxmod-label'), $error->detail),
-            'no_workplace_printer' => __('Kein Standarddrucker am Arbeitsplatz: es wird über den Browser gedruckt.', 'taxmod-label'),
-            'not_a_printer'  => sprintf(/* translators: %s: id */ __('Kein Drucker: %s.', 'taxmod-label'), $error->detail),
+            'not_configured' => sprintf(/* translators: %s: structure key */ __('The label model is not installed yet: %s is missing.', 'taxmod-label'), $error->detail),
+            'not_a_label'    => sprintf(/* translators: %s: id */ __('No label: %s.', 'taxmod-label'), $error->detail),
+            'not_a_size'     => sprintf(/* translators: %s: given */ __('No size in whole millimetres above 0: %s.', 'taxmod-label'), $error->detail),
+            'without_name'   => __('A label needs a name.', 'taxmod-label'),
+            'in_use'         => sprintf(/* translators: %s: names */ __('Still used by: %s.', 'taxmod-label'), $error->detail),
+            'not_a_roll'     => sprintf(/* translators: %s: id */ __('No roll: %s.', 'taxmod-label'), $error->detail),
+            'not_a_medium'   => sprintf(/* translators: %s: printer */ __('%s cannot take this print medium; it is not in its «Print media».', 'taxmod-label'), $error->detail),
+            'not_postage'    => sprintf(/* translators: %s: why */ __('This stamp is not saved: %s.', 'taxmod-label'), $error->detail),
+            'not_postage_picture'  => sprintf(/* translators: %s: why */ __('This label is not printed: %s.', 'taxmod-label'), $error->detail),
+            'no_workplace_printer' => __('No default printer at the workplace: printing goes through the browser.', 'taxmod-label'),
+            'not_a_printer'  => sprintf(/* translators: %s: id */ __('No printer: %s.', 'taxmod-label'), $error->detail),
             default          => $error->getMessage(),
         };
     }
@@ -71,10 +71,10 @@ final class ProblemWords
     private static function codeRule(string $type): string
     {
         return match ($type) {
-            'ean13'  => __('EAN-13 braucht 12 oder 13 Ziffern mit passender Prüfziffer.', 'taxmod-label'),
-            'code39' => __('Code 39 nimmt 0–9, A–Z (groß), Leerzeichen und - . $ / + %.', 'taxmod-label'),
-            'code128' => __('Code 128 nimmt druckbare ASCII-Zeichen (keine Umlaute).', 'taxmod-label'),
-            default  => __('Der Text ist zu lang für diesen Code.', 'taxmod-label'),
+            'ean13'  => __('EAN-13 needs 12 or 13 digits with a matching check digit.', 'taxmod-label'),
+            'code39' => __('Code 39 takes 0–9, A–Z (capitals), space and - . $ / + %.', 'taxmod-label'),
+            'code128' => __('Code 128 takes printable ASCII characters (no umlauts).', 'taxmod-label'),
+            default  => __('The text is too long for this code.', 'taxmod-label'),
         };
     }
 }
