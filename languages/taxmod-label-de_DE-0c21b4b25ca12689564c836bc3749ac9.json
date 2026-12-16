@@ -1,0 +1,227 @@
+{
+ "translation-revision-date": "2026-12-16 00:00+0000",
+ "generator": "F20 (hand-made)",
+ "domain": "messages",
+ "locale_data": {
+  "messages": {
+   "": {
+    "domain": "messages",
+    "lang": "de_DE",
+    "plural-forms": "nplurals=2; plural=(n != 1);"
+   },
+   "270° (bottom to top)": [
+    "270° (von unten nach oben)"
+   ],
+   "90° (top to bottom)": [
+    "90° (von oben nach unten)"
+   ],
+   "A label needs a name.": [
+    "Ein Etikett braucht einen Namen."
+   ],
+   "Alignment": [
+    "Ausrichtung"
+   ],
+   "Allowed on roll": [
+    "Erlaubt auf Rolle"
+   ],
+   "Apply": [
+    "Übernehmen"
+   ],
+   "Caption": [
+    "Beschriftung"
+   ],
+   "Category": [
+    "Kategorie"
+   ],
+   "Check for": [
+    "Prüfen für"
+   ],
+   "Choose image": [
+    "Bild wählen"
+   ],
+   "Click an element to edit it; drag one from the bar above to add it.": [
+    "Ein Element anklicken, um es zu bearbeiten; aus der Leiste oben ziehen, um eines hinzuzufügen."
+   ],
+   "Copies": [
+    "Anzahl"
+   ],
+   "Drag onto the label or click": [
+    "Auf das Etikett ziehen oder klicken"
+   ],
+   "Drawing …": [
+    "Zeichnet …"
+   ],
+   "Elements": [
+    "Elemente"
+   ],
+   "Example value": [
+    "Beispielwert"
+   ],
+   "Field": [
+    "Feld"
+   ],
+   "Fit": [
+    "Passen"
+   ],
+   "Fix the errors first.": [
+    "Erst die Fehler beheben."
+   ],
+   "Fixed text": [
+    "Fester Text"
+   ],
+   "Font (pt)": [
+    "Schrift (pt)"
+   ],
+   "Frame": [
+    "Rahmen"
+   ],
+   "Height (mm)": [
+    "Höhe (mm)"
+   ],
+   "Image": [
+    "Bild"
+   ],
+   "Layout as JSON": [
+    "Layout als JSON"
+   ],
+   "Line": [
+    "Linie"
+   ],
+   "Line width (mm)": [
+    "Strichstärke (mm)"
+   ],
+   "Lines": [
+    "Zeilen"
+   ],
+   "No PDF: fix the errors first.": [
+    "Kein PDF: erst die Fehler beheben."
+   ],
+   "No problems: the label can be printed and scanned.": [
+    "Keine Probleme: das Etikett lässt sich drucken und scannen."
+   ],
+   "Plain text below": [
+    "Klartext darunter"
+   ],
+   "Redo": [
+    "Wiederherstellen"
+   ],
+   "Remove element": [
+    "Element entfernen"
+   ],
+   "Resize": [
+    "Größe ändern"
+   ],
+   "Roll (mm)": [
+    "Rolle (mm)"
+   ],
+   "Rotate": [
+    "Drehen"
+   ],
+   "Rotate view (the printer rotates by itself)": [
+    "Ansicht drehen (der Drucker dreht selbst)"
+   ],
+   "Save": [
+    "Speichern"
+   ],
+   "Saved.": [
+    "Gespeichert."
+   ],
+   "Saving …": [
+    "Speichert …"
+   ],
+   "Short form (24k, 4n7)": [
+    "Kurzform (24k, 4n7)"
+   ],
+   "Size key": [
+    "Größe-Schlüssel"
+   ],
+   "Undo": [
+    "Rückgängig"
+   ],
+   "Width (mm)": [
+    "Breite (mm)"
+   ],
+   "also rectangular": [
+    "auch rechteckig"
+   ],
+   "bold": [
+    "fett"
+   ],
+   "bottom": [
+    "unten"
+   ],
+   "bottom aligned": [
+    "unten bündig"
+   ],
+   "centred": [
+    "mittig"
+   ],
+   "extend downwards": [
+    "erweitern nach unten"
+   ],
+   "extend to the right": [
+    "erweitern nach rechts"
+   ],
+   "fit to frame": [
+    "an Rahmen anpassen"
+   ],
+   "left": [
+    "links"
+   ],
+   "no image": [
+    "kein Bild"
+   ],
+   "none": [
+    "keine"
+   ],
+   "not rotated": [
+    "nicht gedreht"
+   ],
+   "right": [
+    "rechts"
+   ],
+   "top": [
+    "oben"
+   ],
+   "without category": [
+    "ohne Kategorie"
+   ],
+   "180°": [
+    "180°"
+   ],
+   "Code": [
+    "Code"
+   ],
+   "Code128": [
+    "Code128"
+   ],
+   "Code39": [
+    "Code39"
+   ],
+   "DataMatrix": [
+    "DataMatrix"
+   ],
+   "EAN-13": [
+    "EAN-13"
+   ],
+   "Element %1$d: %2$s": [
+    "Element %1$d: %2$s"
+   ],
+   "Name": [
+    "Name"
+   ],
+   "PDF": [
+    "PDF"
+   ],
+   "QR": [
+    "QR"
+   ],
+   "Text": [
+    "Text"
+   ],
+   "Zoom": [
+    "Zoom"
+   ]
+  }
+ }
+}

@@ -39,13 +39,13 @@ final class WorkplacesPage
     public static function handle(): void
     {
         if (! current_user_can(\Taxmod\WordPress\Rights::CONFIGURE)) {
-            ListPage::fail(__('Keine Berechtigung.', 'taxmod-label'), self::url());
+            ListPage::fail(__('No permission.', 'taxmod-label'), self::url());
         }
         ListPage::nonce(self::ACTION);
         $name = sanitize_text_field(wp_unslash((string) ($_POST['name'] ?? '')));
         ListPage::act(static function () use ($name): string {
             if ($name === '') {
-                throw new \RuntimeException(__('Der Arbeitsplatz braucht einen Namen.', 'taxmod-label'));
+                throw new \RuntimeException(__('The workplace needs a name.', 'taxmod-label'));
             }
 
             $place = (new LabelService())->createWorkplace($name);
@@ -60,23 +60,23 @@ final class WorkplacesPage
     {
         $service = new LabelService();
         if ($service->workplaces() === null) {
-            return Screen::settings(__('Arbeitsplätze', 'taxmod-label'), '', '', '<p>' . esc_html__('Im Modell gibt es noch keinen Knoten «Arbeitsplätze».', 'taxmod-label') . '</p>', (string) TAXMOD_LABEL_VERSION, __('Logistik', 'taxmod-label'));
+            return Screen::settings(__('Workplaces', 'taxmod-label'), '', '', '<p>' . esc_html__('The model has no «Workplaces» node yet.', 'taxmod-label') . '</p>', (string) TAXMOD_LABEL_VERSION, __('Logistics', 'taxmod-label'));
         }
         $places   = $service->workplaceNames();
         $printers = $service->names('label_printer');
         $chosen   = absint($_GET['satz'] ?? 0);
-        $explain  = __('Ein Arbeitsplatz nennt die verfügbaren Drucker, die dort stehen, und den, mit dem der Druckdialog beginnt (★). Wer unter Benutzereinstellungen einen Arbeitsplatz wählt, sieht im Druckdialog nur dessen Drucker.', 'taxmod-label');
+        $explain  = __('A workplace names the available printers that stand there, and the one the print dialog starts with (★). Whoever chooses a workplace under user settings sees only its printers in the print dialog.', 'taxmod-label');
         if ($chosen > 0 && isset($places[$chosen])) {
             // Design-Crawl 09.12. (D-1665): the page kind «Satz» — the page frame, its head and the way back.
-            return Screen::record(__('Arbeitsplatz', 'taxmod-label'), [
-                'kind'      => __('Arbeitsplatz', 'taxmod-label'),
+            return Screen::record(__('Workplace', 'taxmod-label'), [
+                'kind'      => __('Workplace', 'taxmod-label'),
                 'name'      => $places[$chosen],
                 'back'      => self::url(),
-                'backLabel' => __('Arbeitsplätze', 'taxmod-label'),
+                'backLabel' => __('Workplaces', 'taxmod-label'),
                 'hint'      => $explain,
                 'details'   => ListPage::beside((string) apply_filters('taxmod_record_editor', '', $chosen, self::url(['satz' => $chosen])), $this->facts($chosen, $service))
                     . $this->preselect($chosen, $service),
-            ], (string) TAXMOD_LABEL_VERSION, __('Logistik', 'taxmod-label'));
+            ], (string) TAXMOD_LABEL_VERSION, __('Logistics', 'taxmod-label'));
         }
         $records = array_filter(array_map(static fn (int $id): ?\TaxmodLabel\Core\Workplace => $service->workplaceRecord($id), array_keys($places)));
         // D-1613: every place of every workplace named in one read, the functions from their list (CD-7).
@@ -96,21 +96,21 @@ final class WorkplacesPage
         }
         $create = '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" class="taxmod-inline">'
             . '<input type="hidden" name="action" value="' . esc_attr(self::ACTION) . '">' . wp_nonce_field(self::ACTION, '_wpnonce', true, false)
-            . ListPage::dialogAction('taxmod-label-new-workplace', __('Neuer Arbeitsplatz', 'taxmod-label'), __('Neuer Arbeitsplatz', 'taxmod-label'),
+            . ListPage::dialogAction('taxmod-label-new-workplace', __('New workplace', 'taxmod-label'), __('New workplace', 'taxmod-label'),
                 '<label class="taxmod-block">' . esc_html__('Name', 'taxmod-label') . '<br>' . ListPage::field(InputKind::Line, 'name', '', ['required' => true]) . '</label>',
-                'do', 'create', __('Anlegen', 'taxmod-label'))
+                'do', 'create', __('Create', 'taxmod-label'))
             . '</form>';
 
         // D-1526: one head with the count and the explanation behind its «?», one bar with the button.
         // Design-Crawl 09.12. (D-1665): the page kind «Liste» — frame, head with count, one bar, one table.
-        return Screen::list(__('Arbeitsplätze', 'taxmod-label'), [[
-            'kinds' => __('Arbeitsplätze', 'taxmod-label'),
+        return Screen::list(__('Workplaces', 'taxmod-label'), [[
+            'kinds' => __('Workplaces', 'taxmod-label'),
             'count' => count($places),
             'hint'  => $explain,
             'bar'   => Bar::list('', buttons: $create),
-            'table' => Table::list([[__('Arbeitsplatz', 'taxmod-label'), ''], [__('Verfügbare Drucker', 'taxmod-label'), ''], [__('Standarddrucker', 'taxmod-label'), ''], [__('Plätze', 'taxmod-label'), '']], $body === ''
-                ? '<tr class="no-items"><td class="colspanchange" colspan="6">' . esc_html__('Nichts gefunden.', 'taxmod-label') . '</td></tr>' : $body),
-        ]], '', (string) TAXMOD_LABEL_VERSION, __('Logistik', 'taxmod-label'));
+            'table' => Table::list([[__('Workplace', 'taxmod-label'), ''], [__('Available printers', 'taxmod-label'), ''], [__('Default printer', 'taxmod-label'), ''], [__('Places', 'taxmod-label'), '']], $body === ''
+                ? '<tr class="no-items"><td class="colspanchange" colspan="6">' . esc_html__('Nothing found.', 'taxmod-label') . '</td></tr>' : $body),
+        ]], '', (string) TAXMOD_LABEL_VERSION, __('Logistics', 'taxmod-label'));
     }
 
     /**
@@ -164,11 +164,11 @@ final class WorkplacesPage
         foreach ($printers as $id => $printer) {
             $labels = implode(', ', array_unique(array_map(static fn (int $t): string => (string) ($catalog->get($t)['name'] ?? '#' . $t), $printer['allows'] ?? [])));
             $rows  .= '<tr><th scope="row" class="taxmod-width-14em">' . esc_html($id === $workplace?->defaultPrinter ? '★ ' : '') . LabelButton::link(PrintersPage::url(['satz' => $id]), (string) ($printer['name'] ?? '#' . $id)) . '</th>'
-                . '<td>' . esc_html((string) ($printer['roll_name'] ?? '') ?: '—') . '<br><span class="description">' . esc_html($labels ?: __('keine Etiketten', 'taxmod-label')) . '</span></td></tr>';
+                . '<td>' . esc_html((string) ($printer['roll_name'] ?? '') ?: '—') . '<br><span class="description">' . esc_html($labels ?: __('no labels', 'taxmod-label')) . '</span></td></tr>';
         }
 
-        return '<table class="widefat striped"><thead><tr><th colspan="2">' . esc_html__('Was hier gedruckt werden kann', 'taxmod-label') . '</th></tr></thead>'
-            . ($rows === '' ? '<tr><td colspan="2">' . esc_html__('Keine aktiven Drucker zugewiesen.', 'taxmod-label') . '</td></tr>' : $rows) . '</table>';
+        return '<table class="widefat striped"><thead><tr><th colspan="2">' . esc_html__('What can be printed here', 'taxmod-label') . '</th></tr></thead>'
+            . ($rows === '' ? '<tr><td colspan="2">' . esc_html__('No active printers assigned.', 'taxmod-label') . '</td></tr>' : $rows) . '</table>';
     }
 
     /**
@@ -187,10 +187,10 @@ final class WorkplacesPage
         $places  = $service->workplaceNames();
         $current = $service->workplace()?->id;
         $lines[] = [
-            'label'   => __('Arbeitsplatz', 'taxmod-label'),
+            'label'   => __('Workplace', 'taxmod-label'),
             // D-1508: a choice of records is the modeller's record chooser.
-            'control' => RecordPick::field(LabelService::WORKPLACE_META, [['depth' => 0, 'name' => __('Arbeitsplätze', 'taxmod-label'), 'records' => $places]], $current)
-                . '<p class="description">' . esc_html__('Der Druckdialog zeigt nur die Drucker dieses Arbeitsplatzes; ohne Arbeitsplatz alle.', 'taxmod-label') . '</p>',
+            'control' => RecordPick::field(LabelService::WORKPLACE_META, [['depth' => 0, 'name' => __('Workplaces', 'taxmod-label'), 'records' => $places]], $current)
+                . '<p class="description">' . esc_html__('The print dialog shows only this workplace\'s printers; without a workplace, all of them.', 'taxmod-label') . '</p>',
             // The stock has already checked capability and nonce for its own form (CD-5).
             'save'    => static function () use ($places): void {
                 $id = absint($_POST[LabelService::WORKPLACE_META] ?? 0);

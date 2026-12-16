@@ -69,10 +69,10 @@ final class LabelRender
     public static function formatName(LabelFormat $format): string
     {
         return match ($format->key) {
-            'roll62'     => __('Platz- und Kistenetikett, Rolle 62 mm (QL-810)', 'taxmod-label'),
-            'roll102'    => __('Platz- und Kistenetikett, Rolle 102 mm (QL-1100)', 'taxmod-label'),
-            'holder62'   => __('Platzetikett für die Etikettenhalter, Rolle 62 mm', 'taxmod-label'),
-            'material62' => __('Kleines Etikett für Material, Plätze und Schubladen, Rolle 62 mm', 'taxmod-label'),
+            'roll62'     => __('Place and box label, roll 62 mm (QL-810)', 'taxmod-label'),
+            'roll102'    => __('Place and box label, roll 102 mm (QL-1100)', 'taxmod-label'),
+            'holder62'   => __('Place label for the label holders, roll 62 mm', 'taxmod-label'),
+            'material62' => __('Small label for material, places and drawers, roll 62 mm', 'taxmod-label'),
             default      => $format->key,
         };
     }
@@ -88,7 +88,7 @@ final class LabelRender
     public static function run(array $labels, string $to, bool $asSeen = false): array
     {
         if ($labels === []) {
-            throw new \RuntimeException(__('Kein Etikett zum Drucken.', 'taxmod-label'));
+            throw new \RuntimeException(__('No label to print.', 'taxmod-label'));
         }
         $count = array_sum(array_map(static fn (array $one): int => $one['copies'], $labels));
 
@@ -109,7 +109,7 @@ final class LabelRender
         $kind  = self::kindOf($first);
         foreach ($labels as $one) {
             if (self::kindOf($one) !== $kind) {
-                throw new \RuntimeException(__('Die Etiketten haben verschiedene Vorlagen; ein PDF hat nur eine Größe. Bitte getrennt drucken oder den Druckdienst nehmen.', 'taxmod-label'));
+                throw new \RuntimeException(__('The labels have different templates; a PDF has only one size. Please print them separately or use the print service.', 'taxmod-label'));
             }
         }
         if (isset($first['filled'])) {
@@ -174,7 +174,7 @@ final class LabelRender
             if (is_array($item['template'] ?? null) && $item['template'] !== []) {
                 $filled = LabelButton::filled($label, LabelButton::expanded($item['template']));
                 if ($filled === null) {
-                    throw new \RuntimeException(__('Das Etikett lässt sich nicht zeichnen; bitte sein Layout prüfen.', 'taxmod-label'));
+                    throw new \RuntimeException(__('The label cannot be drawn; please check its layout.', 'taxmod-label'));
                 }
                 $labels[] = ['label' => $label, 'copies' => $copies, 'filled' => $filled];
                 continue;

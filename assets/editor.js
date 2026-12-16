@@ -23,9 +23,9 @@
 		code128: { label: T('Code128'), w: 40, h: 12, extra: { field: 'code' } },
 		ean13: { label: T('EAN-13'), w: 38, h: 20, extra: { field: 'ean', example: '400638133393' } },
 		code39: { label: T('Code39'), w: 50, h: 12, extra: { field: 'code' } },
-		image: { label: T('Bild'), w: 15, h: 15, extra: {} },
-		line: { label: T('Linie'), w: 30, h: 0.3, extra: {} },
-		rect: { label: T('Rahmen'), w: 20, h: 10, extra: {} },
+		image: { label: T('Image'), w: 15, h: 15, extra: {} },
+		line: { label: T('Line'), w: 30, h: 0.3, extra: {} },
+		rect: { label: T('Frame'), w: 20, h: 10, extra: {} },
 	};
 	const CODES = ['qr', 'datamatrix', 'code128', 'ean13', 'code39'];
 	const BARS = ['code128', 'ean13', 'code39'];
@@ -119,7 +119,7 @@
 	ui.name = el('input', { type: 'text', value: state.name, required: true, class: 'regular-text' }); // G20: Ausnahme Etiketten-Editor (Stefan 02.12.)
 	ui.key = el('input', { type: 'text', value: state.key, pattern: '[A-Za-z0-9_\\-]+', size: 10 }); // G20: Ausnahme Etiketten-Editor (Stefan 02.12.)
 	ui.node = el('select', {}); // G20: Ausnahme Etiketten-Editor (Stefan 02.12.)
-	(setup.categories || []).forEach((c) => ui.node.append(el('option', { value: c.node, selected: Number(c.node) === state.node }, c.name || T('ohne Kategorie'))));
+	(setup.categories || []).forEach((c) => ui.node.append(el('option', { value: c.node, selected: Number(c.node) === state.node }, c.name || T('without category'))));
 	ui.w = el('input', { type: 'number', min: 1, max: 500, step: 0.5, value: state.doc.label.w }); // G20: Ausnahme Etiketten-Editor (Stefan 02.12.)
 	ui.h = el('input', { type: 'number', min: 1, max: 500, step: 0.5, value: state.doc.label.h }); // G20: Ausnahme Etiketten-Editor (Stefan 02.12.)
 	ui.roll = el('input', { type: 'number', min: 0, max: 500, step: 1, value: state.doc.label.roll || '' }); // G20: Ausnahme Etiketten-Editor (Stefan 02.12.)
@@ -133,18 +133,18 @@
 	ui.rolls = el('span', { class: 'tl-rolls' });
 	(setup.rolls || []).forEach((r) => ui.rolls.append(el('label', { class: 'tl-check' }, el('input', { type: 'checkbox', value: r.id, checked: state.rolls.includes(Number(r.id)) }), ' ' + r.name)));
 
-	ui.save = el('button', { type: 'button', class: 'button button-primary', onclick: save }, T('Speichern'));
+	ui.save = el('button', { type: 'button', class: 'button button-primary', onclick: save }, T('Save'));
 	ui.pdf = el('button', { type: 'button', class: 'button', onclick: pdf }, T('PDF'));
-	ui.rotate = el('button', { type: 'button', class: 'button', title: T('Ansicht drehen (der Drucker dreht selbst)'), onclick: rotate }, '⟳ 90°');
-	ui.undo = el('button', { type: 'button', class: 'button', onclick: undo, title: T('Rückgängig') }, '↶');
-	ui.redo = el('button', { type: 'button', class: 'button', onclick: redo, title: T('Wiederherstellen') }, '↷');
+	ui.rotate = el('button', { type: 'button', class: 'button', title: T('Rotate view (the printer rotates by itself)'), onclick: rotate }, '⟳ 90°');
+	ui.undo = el('button', { type: 'button', class: 'button', onclick: undo, title: T('Undo') }, '↶');
+	ui.redo = el('button', { type: 'button', class: 'button', onclick: redo, title: T('Redo') }, '↷');
 	ui.zoom = el('input', { type: 'range', min: 3, max: 20, step: 1, value: state.scale, title: T('Zoom'), oninput: () => { state.scale = Number(ui.zoom.value); layoutStage(); } }); // G20: Ausnahme Etiketten-Editor (Stefan 02.12.)
 	ui.status = el('span', { class: 'tl-status', role: 'status', 'aria-live': 'polite' });
 
 	let dragging = '';
-	ui.palette = el('div', { class: 'tl-palette', 'aria-label': T('Elemente') });
+	ui.palette = el('div', { class: 'tl-palette', 'aria-label': T('Elements') });
 	Object.entries(TYPES).forEach(([type, def]) => {
-		const button = el('button', { type: 'button', class: 'button', draggable: true, 'data-type': type, title: T('Auf das Etikett ziehen oder klicken') }, def.label);
+		const button = el('button', { type: 'button', class: 'button', draggable: true, 'data-type': type, title: T('Drag onto the label or click') }, def.label);
 		button.addEventListener('dragstart', (ev) => { dragging = type; ev.dataTransfer.setData('text/plain', type); ev.dataTransfer.effectAllowed = 'copy'; });
 		button.addEventListener('dragend', () => { dragging = ''; });
 		button.addEventListener('click', () => add(type, 1, 1));
@@ -165,13 +165,13 @@
 	});
 
 	ui.props = el('div', { class: 'tl-props' });
-	ui.json = el('textarea', { class: 'tl-json code', spellcheck: false, rows: 18, 'aria-label': T('Layout als JSON') }); // G20: Ausnahme Etiketten-Editor (Stefan 02.12.)
+	ui.json = el('textarea', { class: 'tl-json code', spellcheck: false, rows: 18, 'aria-label': T('Layout as JSON') }); // G20: Ausnahme Etiketten-Editor (Stefan 02.12.)
 	ui.json.addEventListener('input', fromJson);
 	ui.problems = el('ul', { class: 'tl-problems' });
 
 	root.append(
-		el('div', { class: 'tl-toolbar' }, field(T('Name'), ui.name), field(T('Größe-Schlüssel'), ui.key), field(T('Kategorie'), ui.node), ui.undo, ui.redo, ui.rotate, ui.zoom, ui.pdf, ui.save, ui.status),
-		el('div', { class: 'tl-settings' }, field(T('Breite (mm)'), ui.w), field(T('Höhe (mm)'), ui.h), field(T('Rolle (mm)'), ui.roll), field(T('Anzahl'), ui.copies), field(T('Prüfen für'), ui.dpi), (setup.rolls || []).length ? el('div', { class: 'tl-field' }, el('span', {}, T('Erlaubt auf Rolle')), ui.rolls) : ''),
+		el('div', { class: 'tl-toolbar' }, field(T('Name'), ui.name), field(T('Size key'), ui.key), field(T('Category'), ui.node), ui.undo, ui.redo, ui.rotate, ui.zoom, ui.pdf, ui.save, ui.status),
+		el('div', { class: 'tl-settings' }, field(T('Width (mm)'), ui.w), field(T('Height (mm)'), ui.h), field(T('Roll (mm)'), ui.roll), field(T('Copies'), ui.copies), field(T('Check for'), ui.dpi), (setup.rolls || []).length ? el('div', { class: 'tl-field' }, el('span', {}, T('Allowed on roll')), ui.rolls) : ''),
 		ui.palette,
 		el('div', { class: 'tl-work' },
 			el('div', { class: 'tl-left' }, ui.stage, ui.problems, ui.props),
@@ -249,7 +249,7 @@
 			then(0);
 			return;
 		}
-		const frame = window.wp.media({ title: T('Bild wählen'), library: { type: ['image/jpeg', 'image/png'] }, multiple: false, button: { text: T('Übernehmen') } });
+		const frame = window.wp.media({ title: T('Choose image'), library: { type: ['image/jpeg', 'image/png'] }, multiple: false, button: { text: T('Apply') } });
 		frame.on('select', () => then(frame.state().get('selection').first().get('id')));
 		frame.open();
 	}
@@ -358,7 +358,7 @@
 			Object.assign(box.style, { left: e.x * s + 'px', top: e.y * s + 'px', width: Math.max(e.w * s, 4) + 'px', height: Math.max(e.h * s, 4) + 'px' });
 			box.addEventListener('pointerdown', (ev) => drag(ev, i, 'move'));
 			if (i === state.selected) {
-				const grip = el('span', { class: 'tl-grip', title: T('Größe ändern') });
+				const grip = el('span', { class: 'tl-grip', title: T('Resize') });
 				grip.addEventListener('pointerdown', (ev) => drag(ev, i, 'size'));
 				box.append(grip);
 			}
@@ -411,7 +411,7 @@
 		const i = state.selected;
 		const e = state.doc.elements[i];
 		if (!e) {
-			ui.props.append(el('p', { class: 'description' }, T('Ein Element anklicken, um es zu bearbeiten; aus der Leiste oben ziehen, um eines hinzuzufügen.')));
+			ui.props.append(el('p', { class: 'description' }, T('Click an element to edit it; drag one from the bar above to add it.')));
 			return;
 		}
 		const set = (key, value) => change(() => {
@@ -426,41 +426,41 @@
 		const check = (key, label, unset) => el('label', { class: 'tl-check' }, el('input', { type: 'checkbox', checked: unset ? e[key] !== false : !!e[key], onchange: (ev) => set(key, unset ? (ev.target.checked ? '' : false) : ev.target.checked) }), ' ' + label);
 		const rows = [
 			el('h3', {}, sprintf(T('Element %1$d: %2$s'), i + 1, TYPES[e.type] ? TYPES[e.type].label : e.type)),
-			el('div', { class: 'tl-row' }, number('x', 'x (mm)'), number('y', 'y (mm)'), number('w', T('Breite (mm)')), number('h', T('Höhe (mm)'), e.type === 'line' ? 0.1 : GRID)),
+			el('div', { class: 'tl-row' }, number('x', 'x (mm)'), number('y', 'y (mm)'), number('w', T('Width (mm)')), number('h', T('Height (mm)'), e.type === 'line' ? 0.1 : GRID)),
 		];
 		if (e.type === 'text' || CODES.includes(e.type)) {
-			rows.push(el('div', { class: 'tl-row' }, text('field', T('Feld'), 'title|name'), e.type === 'text' ? text('text', T('Fester Text')) : '', text('example', T('Beispielwert'))));
+			rows.push(el('div', { class: 'tl-row' }, text('field', T('Field'), 'title|name'), e.type === 'text' ? text('text', T('Fixed text')) : '', text('example', T('Example value'))));
 		}
 		if (e.type === 'text') {
 			const fit = el('select', { onchange: (ev) => set('fit', ev.target.value === 'shrink' ? '' : ev.target.value) }); // G20: Ausnahme Etiketten-Editor (Stefan 02.12.)
-			[['shrink', T('an Rahmen anpassen')], ['grow-down', T('erweitern nach unten')], ['grow-right', T('erweitern nach rechts')]].forEach(([v, l]) => fit.append(el('option', { value: v, selected: (e.fit || 'shrink') === v }, l)));
+			[['shrink', T('fit to frame')], ['grow-down', T('extend downwards')], ['grow-right', T('extend to the right')]].forEach(([v, l]) => fit.append(el('option', { value: v, selected: (e.fit || 'shrink') === v }, l)));
 			const align = el('select', { onchange: (ev) => change(() => { delete e.center; delete e.right; if (ev.target.value) { e[ev.target.value] = true; } }) }); // G20: Ausnahme Etiketten-Editor (Stefan 02.12.)
-			[['', T('links')], ['center', T('mittig')], ['right', T('rechts')]].forEach(([v, l]) => align.append(el('option', { value: v, selected: v === '' ? !e.center && !e.right : !!e[v] }, l)));
-			rows.push(el('div', { class: 'tl-row' }, number('pt', T('Schrift (pt)'), 0.5, '12'), number('lines', T('Zeilen'), 1, '1'), field(T('Passen'), fit), field(T('Ausrichtung'), align)));
+			[['', T('left')], ['center', T('centred')], ['right', T('right')]].forEach(([v, l]) => align.append(el('option', { value: v, selected: v === '' ? !e.center && !e.right : !!e[v] }, l)));
+			rows.push(el('div', { class: 'tl-row' }, number('pt', T('Font (pt)'), 0.5, '12'), number('lines', T('Lines'), 1, '1'), field(T('Fit'), fit), field(T('Alignment'), align)));
 			// D-1687: the text turns in its box; the box itself stays as drawn.
 			const turn = el('select', { onchange: (ev) => set('turn', Number(ev.target.value) || '') }); // G20: Ausnahme Etiketten-Editor (Stefan 02.12.)
-			[[0, T('nicht gedreht')], [90, T('90° (von oben nach unten)')], [270, T('270° (von unten nach oben)')], [180, T('180°')]].forEach(([v, l]) => turn.append(el('option', { value: v, selected: Number(e.turn || 0) === v }, l)));
-			rows.push(el('div', { class: 'tl-row' }, field(T('Drehen'), turn), check('bold', T('fett')), check('bottom', T('unten bündig')), check('short', T('Kurzform (24k, 4n7)'))));
+			[[0, T('not rotated')], [90, T('90° (top to bottom)')], [270, T('270° (bottom to top)')], [180, T('180°')]].forEach(([v, l]) => turn.append(el('option', { value: v, selected: Number(e.turn || 0) === v }, l)));
+			rows.push(el('div', { class: 'tl-row' }, field(T('Rotate'), turn), check('bold', T('bold')), check('bottom', T('bottom aligned')), check('short', T('Short form (24k, 4n7)'))));
 		}
 		if (CODES.includes(e.type)) {
 			// D-1686: the code's value on a side of its box, at the size «pt».
 			const caption = el('select', { onchange: (ev) => set('caption', ev.target.value) }); // G20: Ausnahme Etiketten-Editor (Stefan 02.12.)
-			[['', T('keine')], ['bottom', T('unten')], ['top', T('oben')], ['left', T('links')], ['right', T('rechts')]].forEach(([v, l]) => caption.append(el('option', { value: v, selected: (e.caption || '') === v }, l)));
-			rows.push(el('div', { class: 'tl-row' }, field(T('Beschriftung'), caption), e.caption ? number('pt', T('Schrift (pt)'), 0.5, '12') : '', e.caption ? check('bold', T('fett')) : ''));
+			[['', T('none')], ['bottom', T('bottom')], ['top', T('top')], ['left', T('left')], ['right', T('right')]].forEach(([v, l]) => caption.append(el('option', { value: v, selected: (e.caption || '') === v }, l)));
+			rows.push(el('div', { class: 'tl-row' }, field(T('Caption'), caption), e.caption ? number('pt', T('Font (pt)'), 0.5, '12') : '', e.caption ? check('bold', T('bold')) : ''));
 		}
 		if (BARS.includes(e.type) && !e.caption) {
-			rows.push(check('human', T('Klartext darunter'), true));
+			rows.push(check('human', T('Plain text below'), true));
 		}
 		if (e.type === 'datamatrix') {
-			rows.push(el('label', { class: 'tl-check' }, el('input', { type: 'checkbox', checked: e.shape === 'any', onchange: (ev) => set('shape', ev.target.checked ? 'any' : '') }), ' ' + T('auch rechteckig')));
+			rows.push(el('label', { class: 'tl-check' }, el('input', { type: 'checkbox', checked: e.shape === 'any', onchange: (ev) => set('shape', ev.target.checked ? 'any' : '') }), ' ' + T('also rectangular')));
 		}
 		if (e.type === 'rect') {
-			rows.push(number('stroke', T('Strichstärke (mm)'), 0.1, '0.3'));
+			rows.push(number('stroke', T('Line width (mm)'), 0.1, '0.3'));
 		}
 		if (e.type === 'image') {
-			rows.push(el('div', { class: 'tl-row' }, el('span', {}, e.media || T('kein Bild')), el('button', { type: 'button', class: 'button', onclick: () => chooseMedia((id) => id && set('media', 'media:' + id)) }, T('Bild wählen'))));
+			rows.push(el('div', { class: 'tl-row' }, el('span', {}, e.media || T('no image')), el('button', { type: 'button', class: 'button', onclick: () => chooseMedia((id) => id && set('media', 'media:' + id)) }, T('Choose image'))));
 		}
-		rows.push(el('p', {}, el('button', { type: 'button', class: 'button-link button-link-delete', onclick: () => remove(i) }, T('Element entfernen'))));
+		rows.push(el('p', {}, el('button', { type: 'button', class: 'button-link button-link-delete', onclick: () => remove(i) }, T('Remove element'))));
 		ui.props.append(...rows);
 	}
 
@@ -534,9 +534,9 @@
 		});
 		const blocked = state.problems.some((p) => p.error);
 		ui.save.disabled = blocked;
-		ui.save.title = blocked ? T('Erst die Fehler beheben.') : '';
+		ui.save.title = blocked ? T('Fix the errors first.') : '';
 		if (!state.problems.length) {
-			ui.problems.append(el('li', { class: 'is-ok' }, '✔ ' + T('Keine Probleme: das Etikett lässt sich drucken und scannen.')));
+			ui.problems.append(el('li', { class: 'is-ok' }, '✔ ' + T('No problems: the label can be printed and scanned.')));
 		}
 	}
 
@@ -563,7 +563,7 @@
 
 	async function save() {
 		if (!state.name) {
-			say(T('Ein Etikett braucht einen Namen.'), true);
+			say(T('A label needs a name.'), true);
 			ui.name.focus();
 			return;
 		}
@@ -574,7 +574,7 @@
 			body.category = state.node;
 		}
 		ui.save.disabled = true;
-		say(T('Speichert …'));
+		say(T('Saving …'));
 		try {
 			const answer = await call('/save', body);
 			state.saved = snapshot();
@@ -585,7 +585,7 @@
 			state.key = body.key;
 			ui.key.value = state.key;
 			state.saved = snapshot();
-			say(T('Gespeichert.'));
+			say(T('Saved.'));
 		} catch (error) {
 			if (error.problems) {
 				state.problems = error.problems;
@@ -598,13 +598,13 @@
 	}
 
 	async function pdf() {
-		say(T('Zeichnet …'));
+		say(T('Drawing …'));
 		try {
 			const answer = await call('/preview', { layout: documentJson(), dpi: state.dpi, as: 'pdf' });
 			if (!answer.pdf) {
 				state.problems = answer.problems || [];
 				drawProblems();
-				say(T('Kein PDF: erst die Fehler beheben.'), true);
+				say(T('No PDF: fix the errors first.'), true);
 				return;
 			}
 			const bytes = Uint8Array.from(atob(answer.pdf), (c) => c.charCodeAt(0));

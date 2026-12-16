@@ -103,10 +103,10 @@ final class LabelButton
         $body = self::panel(($noRule ? self::noRule() : '') . ($chooser !== null ? $chooser['html'] : ($filled === null
                 ? '<label class="taxmod-stacked"><span class="taxmod-stacked-name">' . esc_html__('Format', 'taxmod-label') . '</span>'
                     . SelectMarkup::of('format', $options, $default, false) . '</label>'
-                : '<span class="taxmod-stacked"><span class="taxmod-stacked-name">' . esc_html__('Vorlage', 'taxmod-label') . '</span>'
+                : '<span class="taxmod-stacked"><span class="taxmod-stacked-name">' . esc_html__('Template', 'taxmod-label') . '</span>'
                     . esc_html(trim($filled->templateName . ' · ' . self::size($filled->format) . ($filled->printer === null ? '' : ' · ' . ($filled->printer->name !== '' ? $filled->printer->name : $filled->printer->queue)), ' ·')) . '</span>'))
             // D-1152, his word 2026-11-04: «Bei etikett druck anzahl mit aufnehmen» — the module says how many to start with.
-            . '<label class="taxmod-stacked"><span class="taxmod-stacked-name">' . esc_html__('Anzahl', 'taxmod-label') . '</span>'
+            . '<label class="taxmod-stacked"><span class="taxmod-stacked-name">' . esc_html__('Copies', 'taxmod-label') . '</span>'
             . \Taxmod\WordPress\Draw\DialogNumber::input('copies', self::copies($copies), 1, self::MAX_COPIES) . '</label>'
             . '<span class="taxmod-block">' . esc_html($label->code . ' · ' . $label->title . ($label->subtitle === '' ? '' : ' · ' . $label->subtitle)) . '</span>'
             . ($service ? '' : '<span class="description taxmod-block-note">' . esc_html__('No print service set up: the label opens as PDF to print from the browser.', 'taxmod-label') . '</span>'),
@@ -126,7 +126,7 @@ final class LabelButton
             . \Taxmod\Core\Renderer\DialogMarkup::of(
                 $switch,
                 // D-1230: the printer instead of the word, in every module that asks for this button.
-                ListPage::icon(ListPage::ICON_PRINT, __('Etikett drucken', 'taxmod-label')),
+                ListPage::icon(ListPage::ICON_PRINT, __('Print label', 'taxmod-label')),
                 esc_html__('Print a label', 'taxmod-label'),
                 '<span class="taxmod-dialog-body taxmod-dialog-body-text">' . $body . '</span>',
                 $foot,
@@ -498,7 +498,7 @@ final class LabelButton
      */
     private static function printerField(array $printers, ?int $label = null): string
     {
-        $options = '<option value="" data-allows="*">' . esc_html__('Ohne Drucker (wie bisher)', 'taxmod-label') . '</option>';
+        $options = '<option value="" data-allows="*">' . esc_html__('Without printer (as before)', 'taxmod-label') . '</option>';
         $first   = true;
         foreach ($printers as $id => $printer) {
             $allows  = $label === null ? [] : array_map('intval', (array) ($printer['allows'] ?? []));
@@ -508,7 +508,7 @@ final class LabelButton
                 . esc_html(trim((string) ($printer['name'] ?? '') . ' · ' . (string) ($printer['roll_name'] ?? ''), ' ·')) . '</option>';
         }
 
-        return '<label class="taxmod-stacked"><span class="taxmod-stacked-name">' . esc_html__('Drucker', 'taxmod-label') . '</span>'
+        return '<label class="taxmod-stacked"><span class="taxmod-stacked-name">' . esc_html__('Printer', 'taxmod-label') . '</span>'
             . '<select name="printer" data-taxmod-label-printer>' . $options . '</select></label>';
     }
 
@@ -522,12 +522,12 @@ final class LabelButton
     public static function postageDialog(array $printers, string $title = '', string $caption = ''): string
     {
         // Prüftor Check 59: a picture of another module (D-1595, the insert) names itself; without a title it is the postage label.
-        $heading = $title !== '' ? sprintf(__('%s drucken', 'taxmod-label'), $title) : __('Porto-Etikett drucken', 'taxmod-label');
-        $text    = $title === '' ? __('62-mm-Etikett, 100 mm lang, so groß wie die Marke passt. Ohne Drucker druckt der Browser.', 'taxmod-label')
-            : ($caption !== '' ? $caption : __('Das Bild, so groß wie es aufs Etikett passt. Ohne Drucker druckt der Browser.', 'taxmod-label'));
+        $heading = $title !== '' ? sprintf(__('Print %s', 'taxmod-label'), $title) : __('Print postage label', 'taxmod-label');
+        $text    = $title === '' ? __('62 mm label, 100 mm long, as large as the stamp fits. Without a printer the browser prints.', 'taxmod-label')
+            : ($caption !== '' ? $caption : __('The image, as large as it fits on the label. Without a printer the browser prints.', 'taxmod-label'));
         $options = self::printerField($printers)
             . '<span class="description taxmod-block">' . esc_html($text) . '</span>';
-        $foot = ListPage::button(__('Drucken', 'taxmod-label'), primary: true, attributes: ['data-taxmod-label62-send' => ''], action: 'label62-send');
+        $foot = ListPage::button(__('Print', 'taxmod-label'), primary: true, attributes: ['data-taxmod-label62-send' => ''], action: 'label62-send');
 
         return \Taxmod\Core\Renderer\DialogMarkup::of(
             'taxmod-label62-dialog',
@@ -601,7 +601,7 @@ final class LabelButton
         }
 
         $html = self::wrongRoll(is_array($choices[$chosen] ?? null) ? $choices[$chosen] : [], $chosen, $printers)
-            . '<label class="taxmod-stacked"><span class="taxmod-stacked-name">' . esc_html__('Etikett', 'taxmod-label') . '</span>'
+            . '<label class="taxmod-stacked"><span class="taxmod-stacked-name">' . esc_html__('Label', 'taxmod-label') . '</span>'
             . SelectMarkup::of('choice', $labels, (string) $chosen, false, attributes: ['data-taxmod-label-choice' => ''])
             // D-1284: the module says where the preselected label comes from (a Bauform, a group), shown beneath the choice.
             . self::origin($template)
@@ -636,11 +636,11 @@ final class LabelButton
 
         return wp_get_admin_notice(esc_html(sprintf(
             /* translators: 1: label, 2: roll(s) it needs, 3: roll(s) loaded */
-            __('«%1$s» braucht Rolle %2$s, eingelegt: %3$s.', 'taxmod-label'),
+            __('«%1$s» needs roll %2$s, loaded: %3$s.', 'taxmod-label'),
             (string) ($choice['name'] ?? '#' . $chosen),
             implode(' / ', $needs),
             implode(', ', array_unique(array_filter($loaded))) ?: '—'
-        )) . ' ' . self::link(Admin\PrintersPage::url(), __('Rolle wechseln', 'taxmod-label')), ['type' => 'warning', 'additional_classes' => ['inline']]);
+        )) . ' ' . self::link(Admin\PrintersPage::url(), __('Change roll', 'taxmod-label')), ['type' => 'warning', 'additional_classes' => ['inline']]);
     }
 
     /**
@@ -657,7 +657,7 @@ final class LabelButton
     /** No print rule holds: WordPress's own notice, with the way to the rules (Prüftor 21.11., INF-137). */
     private static function noRule(): string
     {
-        return wp_get_admin_notice(esc_html__('Keine Druckregel greift.', 'taxmod-label') . ' ' . self::link(Admin\PrintRulesSetup::url(), __('Druckregeln', 'taxmod-label')), ['type' => 'warning', 'additional_classes' => ['inline']]);
+        return wp_get_admin_notice(esc_html__('No print rule applies.', 'taxmod-label') . ' ' . self::link(Admin\PrintRulesSetup::url(), __('Print rules', 'taxmod-label')), ['type' => 'warning', 'additional_classes' => ['inline']]);
     }
 
     /**
@@ -767,11 +767,11 @@ final class LabelButton
         }
         // D-1517: a postage label's preview is the picture the browser cropped (label62.js fills it), not a PDF from here.
         if ($picture) {
-            return '<span class="taxmod-label-dialog-preview"><span class="taxmod-stacked-name">' . esc_html__('Vorschau', 'taxmod-label') . '</span>'
+            return '<span class="taxmod-label-dialog-preview"><span class="taxmod-stacked-name">' . esc_html__('Preview', 'taxmod-label') . '</span>'
                 . '<span data-taxmod-label62-preview class="taxmod-block"></span></span>';
         }
 
-        return '<span class="taxmod-label-dialog-preview" data-taxmod-label-preview><span class="taxmod-stacked-name">' . esc_html__('Vorschau', 'taxmod-label') . '</span>'
+        return '<span class="taxmod-label-dialog-preview" data-taxmod-label-preview><span class="taxmod-stacked-name">' . esc_html__('Preview', 'taxmod-label') . '</span>'
             . '<iframe title="' . esc_attr__('Label preview', 'taxmod-label') . '" class="taxmod-label-preview-sheet"></iframe>'
             . '<span class="description taxmod-block" data-taxmod-label-preview-note></span></span>'
             . self::previewScript();
@@ -787,10 +787,10 @@ final class LabelButton
         $done = true;
 
         return '<script>(function(){var timers=new WeakMap();function show(f){var box=f&&f.querySelector("[data-taxmod-label-preview]");if(!box||!window.fetch||!window.FormData){return;}'
-            . 'var frame=box.querySelector("iframe"),note=box.querySelector("[data-taxmod-label-preview-note]"),data=new FormData(f);data.set("how","pdf");data.set("copies","1");data.set("preview","1");note.textContent=' . wp_json_encode(__('Wird gezeichnet …', 'taxmod-label')) . ';'
+            . 'var frame=box.querySelector("iframe"),note=box.querySelector("[data-taxmod-label-preview-note]"),data=new FormData(f);data.set("how","pdf");data.set("copies","1");data.set("preview","1");note.textContent=' . wp_json_encode(__('Drawing …', 'taxmod-label')) . ';'
             . 'fetch(f.getAttribute("action"),{method:"POST",body:data,credentials:"same-origin"}).then(function(r){var pdf=(r.headers.get("Content-Type")||"").indexOf("application/pdf")===0;return r.ok&&pdf?r.blob():Promise.reject();})'
             . '.then(function(b){if(frame.dataset.url){URL.revokeObjectURL(frame.dataset.url);}frame.dataset.url=URL.createObjectURL(b);frame.src=frame.dataset.url+"#toolbar=0&navpanes=0&view=Fit";note.textContent="";})'
-            . '.catch(function(){note.textContent=' . wp_json_encode(__('Die Vorschau lässt sich nicht zeichnen.', 'taxmod-label')) . ';});}'
+            . '.catch(function(){note.textContent=' . wp_json_encode(__('The preview cannot be drawn.', 'taxmod-label')) . ';});}'
             . 'function later(f){clearTimeout(timers.get(f));timers.set(f,setTimeout(function(){show(f);},250));}'
             . 'document.addEventListener("change",function(e){var t=e.target,f=t&&t.form;if(!f||!f.querySelector("[data-taxmod-label-preview]")){return;}'
             . 'if(t.classList.contains("taxmod-dialog-switch")){if(t.checked){later(f);}return;}if(t.name!=="copies"){later(f);}});})();</script>';

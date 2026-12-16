@@ -60,7 +60,7 @@ final class Plugin
         load_plugin_textdomain('taxmod-label', false, dirname(plugin_basename(self::$file)) . '/languages');
         if (! class_exists(\Taxmod\WordPress\Plugin::class, false) || version_compare(\Taxmod\WordPress\Plugin::VERSION, self::MIN_MODELLER, '<')) {
             add_action('admin_notices', static function (): void {
-                echo '<div class="notice notice-error"><p>' . esc_html(sprintf(/* translators: %s: version */ __('Taxmod Label braucht den aktiven Taxonomy Modeller ab %s.', 'taxmod-label'), self::MIN_MODELLER)) . '</p></div>';
+                echo '<div class="notice notice-error"><p>' . esc_html(sprintf(/* translators: %s: version */ __('Taxmod Label needs the active Taxonomy Modeller %s or newer.', 'taxmod-label'), self::MIN_MODELLER)) . '</p></div>';
             });
 
             return;
@@ -115,13 +115,13 @@ final class Plugin
      */
     public static function pages(array $pages): array
     {
-        $pages[] = ['slug' => LabelsPage::SLUG, 'label' => __('Etiketten', 'taxmod-label'), 'area' => 'print', 'position' => 20, 'capability' => \Taxmod\WordPress\Rights::CONFIGURE, 'render' => static fn (): string => (new LabelsPage())->render()];
+        $pages[] = ['slug' => LabelsPage::SLUG, 'label' => __('Labels', 'taxmod-label'), 'area' => 'print', 'position' => 20, 'capability' => \Taxmod\WordPress\Rights::CONFIGURE, 'render' => static fn (): string => (new LabelsPage())->render()];
         // D-1519 R4, D-1558: Einstellungen › Druck › Druckregeln, after the labels they choose from — a jump to the one rules page.
-        $pages[] = ['slug' => PrintRulesSetup::SLUG, 'label' => __('Druckregeln', 'taxmod-label'), 'area' => 'print', 'position' => 30, 'capability' => \Taxmod\WordPress\Rights::CONFIGURE, 'render' => null];
-        $pages[] = ['slug' => PrintersPage::SLUG, 'label' => __('Drucker', 'taxmod-label'), 'area' => 'print', 'position' => 40, 'capability' => \Taxmod\WordPress\Rights::CONFIGURE, 'render' => static fn (): string => (new PrintersPage())->render()];
-        $pages[] = ['slug' => WorkplacesPage::SLUG, 'label' => __('Arbeitsplätze', 'taxmod-label'), 'area' => 'masterdata', 'capability' => \Taxmod\WordPress\Rights::CONFIGURE, 'render' => static fn (): string => (new WorkplacesPage())->render()];
-        $pages[] = ['slug' => PrintersPage::MEDIA_SLUG, 'label' => __('Druckmedium', 'taxmod-label'), 'area' => 'print', 'position' => 50, 'capability' => \Taxmod\WordPress\Rights::CONFIGURE, 'render' => static fn (): string => (new PrintersPage())->media()];
-        $pages[] = ['slug' => PrintersPage::GENERAL_SLUG, 'label' => __('Allgemein', 'taxmod-label'), 'area' => 'print', 'position' => 10, 'capability' => \Taxmod\WordPress\Rights::CONFIGURE, 'render' => static fn (): string => (new PrintersPage())->general()];
+        $pages[] = ['slug' => PrintRulesSetup::SLUG, 'label' => __('Print rules', 'taxmod-label'), 'area' => 'print', 'position' => 30, 'capability' => \Taxmod\WordPress\Rights::CONFIGURE, 'render' => null];
+        $pages[] = ['slug' => PrintersPage::SLUG, 'label' => __('Printer', 'taxmod-label'), 'area' => 'print', 'position' => 40, 'capability' => \Taxmod\WordPress\Rights::CONFIGURE, 'render' => static fn (): string => (new PrintersPage())->render()];
+        $pages[] = ['slug' => WorkplacesPage::SLUG, 'label' => __('Workplaces', 'taxmod-label'), 'area' => 'masterdata', 'capability' => \Taxmod\WordPress\Rights::CONFIGURE, 'render' => static fn (): string => (new WorkplacesPage())->render()];
+        $pages[] = ['slug' => PrintersPage::MEDIA_SLUG, 'label' => __('Print medium', 'taxmod-label'), 'area' => 'print', 'position' => 50, 'capability' => \Taxmod\WordPress\Rights::CONFIGURE, 'render' => static fn (): string => (new PrintersPage())->media()];
+        $pages[] = ['slug' => PrintersPage::GENERAL_SLUG, 'label' => __('General', 'taxmod-label'), 'area' => 'print', 'position' => 10, 'capability' => \Taxmod\WordPress\Rights::CONFIGURE, 'render' => static fn (): string => (new PrintersPage())->general()];
 
         return $pages;
     }

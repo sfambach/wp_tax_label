@@ -74,7 +74,7 @@ final class Label62Script
                 'status'      => LabelButton::STATUS_ACTION,
                 'statusField' => LabelButton::NONCE,
                 'statusNonce' => wp_create_nonce(LabelButton::ACTION),
-                'sending'     => __('Wird an den Drucker gesendet …', 'taxmod-label'),
+                'sending'     => __('Sending to the printer …', 'taxmod-label'),
             ] : null,
         ]);
     }

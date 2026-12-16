@@ -64,8 +64,8 @@ final class PrintRulesSetup
         return [$s->node('label_rule') => [
             'position' => $s->hasField('position') ? $s->field('position') : 0,
             'roots'    => $out,
-            'hint'     => __('Beim Drucken gilt die erste Regel, die passt: sie wählt das Etikett, wenn gesetzt auch Drucker und Anzahl. Leere Bedingungen passen immer. Passt keine, bleibt die Vorwahl wie bisher; ohne Drucker in der Regel beginnt der Dialog mit dem Standarddrucker des Arbeitsplatzes.', 'taxmod-label'),
-            'one'      => __('Druckregel', 'taxmod-label'),
+            'hint'     => __('When printing, the first rule that fits applies: it chooses the label and, if set, printer and copies. Empty conditions always fit. If none fits, the preselection stays as before; without a printer in the rule the dialog starts with the workplace\'s default printer.', 'taxmod-label'),
+            'one'      => __('Print rule', 'taxmod-label'),
             // Live-Check 7 (21.11.2026): label and count read from a field give way first where the list is narrow.
             'secondary' => array_values(array_map(static fn (string $key): int => $s->field($key), array_filter(['rule_label_from', 'rule_copies_from'], static fn (string $key): bool => $s->hasField($key)))),
         ]];

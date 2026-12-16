@@ -61,14 +61,14 @@ final class LabelsPage
     public static function handle(): void
     {
         if (! current_user_can(\Taxmod\WordPress\Rights::CONFIGURE)) {
-            ListPage::fail(__('Keine Berechtigung.', 'taxmod-label'), self::url());
+            ListPage::fail(__('No permission.', 'taxmod-label'), self::url());
         }
         ListPage::nonce(self::ACTION);
         $doing = sanitize_key(wp_unslash((string) ($_POST['do'] ?? '')));
         $id    = absint($_POST['id'] ?? 0);
         ListPage::act(static function () use ($doing, $id): string {
             if ($doing !== 'remove' || $id <= 0) {
-                throw new \InvalidArgumentException(__('Unbekannte Aktion.', 'taxmod-label'));
+                throw new \InvalidArgumentException(__('Unknown action.', 'taxmod-label'));
             }
             $answer = (new LabelAbilities())->remove(['id' => $id]);
 
@@ -81,7 +81,7 @@ final class LabelsPage
         $abilities = new LabelAbilities();
         $service   = new LabelService();
         if (! $service->structure()->hasNode('label_template')) {
-            return Screen::settings(__('Etiketten', 'taxmod-label'), '', '', '<p class="description">' . esc_html__('Das Modell kennt noch keine Etiketten.', 'taxmod-label') . '</p>', (string) TAXMOD_LABEL_VERSION, __('Logistik', 'taxmod-label'));
+            return Screen::settings(__('Labels', 'taxmod-label'), '', '', '<p class="description">' . esc_html__('The model knows no labels yet.', 'taxmod-label') . '</p>', (string) TAXMOD_LABEL_VERSION, __('Logistics', 'taxmod-label'));
         }
         $labels = $abilities->labels($service, true);
         $open   = absint($_GET['etikett'] ?? 0);
@@ -91,10 +91,10 @@ final class LabelsPage
         if ($open > 0 || $copy > 0 || $new >= 0) {
             $label = $labels[$open ?: $copy] ?? null;
             if (($open > 0 || $copy > 0) && $label === null) {
-                return $this->framed('#' . ($open ?: $copy), '<div class="notice notice-error inline"><p>' . esc_html(sprintf(/* translators: %d: id */ __('Kein Etikett: #%d.', 'taxmod-label'), $open ?: $copy)) . '</p></div>');
+                return $this->framed('#' . ($open ?: $copy), '<div class="notice notice-error inline"><p>' . esc_html(sprintf(/* translators: %d: id */ __('No label: #%d.', 'taxmod-label'), $open ?: $copy)) . '</p></div>');
             }
             if ($copy > 0) {
-                $label = ['id' => 0, 'name' => sprintf(/* translators: %s: the name of the original */ __('%s (Kopie)', 'taxmod-label'), $label['name'])] + $label;
+                $label = ['id' => 0, 'name' => sprintf(/* translators: %s: the name of the original */ __('%s (copy)', 'taxmod-label'), $label['name'])] + $label;
             }
             $label ??= ['id' => 0, 'name' => '', 'node' => $new ?: $service->records()['root'], 'key' => '', 'width' => 0, 'height' => 0, 'roll' => 0, 'copies' => 1, 'layout' => '', 'rolls' => []];
 
@@ -116,47 +116,47 @@ final class LabelsPage
             $body .= '<tr><th scope="row" class="check-column"></th>'
                 . '<td>' . esc_html($label['category'] === '' ? '—' : $label['category']) . '</td>'
                 . '<td><a href="' . esc_url($link) . '"><strong>' . esc_html($label['name'] ?: '#' . $id) . '</strong></a>'
-                . ($label['complete'] ? '' : ' <span class="description">' . esc_html__('(unvollständig)', 'taxmod-label') . '</span>') . '</td>'
+                . ($label['complete'] ? '' : ' <span class="description">' . esc_html__('(incomplete)', 'taxmod-label') . '</span>') . '</td>'
                 . '<td>' . esc_html($label['width'] > 0 ? ListPage::number($label['width']) . ' × ' . ListPage::number($label['height']) . ' mm' . ($label['key'] === '' ? '' : ' · ' . $label['key']) : '—') . '</td>'
                 . '<td>' . esc_html(implode(', ', $used) ?: '—') . '</td>'
                 . '<td class="taxmod-right taxmod-nowrap">'
-                . ListPage::iconLink(ListPage::ICON_COPY, __('Kopieren', 'taxmod-label'), self::url(['kopie' => $id])) . ' '
+                . ListPage::iconLink(ListPage::ICON_COPY, __('Copy', 'taxmod-label'), self::url(['kopie' => $id])) . ' '
                 // Nacht-Review 12.12., Nr. 13: a label still in use keeps its bin — grey, with the reason.
                 . ($used === [] ? $this->removeDialog($id, (string) $label['name'])
-                    : ListPage::iconButton(ListPage::ICON_DELETE, __('Löschen', 'taxmod-label'), disabled: sprintf(/* translators: %s: what prints with the label */ __('Löschen geht nicht: das Etikett wird noch benutzt von %s.', 'taxmod-label'), implode(', ', $used)))) . ' '
-                . ListPage::iconButton('visibility', __('Öffnen', 'taxmod-label'), $link) . '</td></tr>';
+                    : ListPage::iconButton(ListPage::ICON_DELETE, __('Delete', 'taxmod-label'), disabled: sprintf(/* translators: %s: what prints with the label */ __('Cannot delete: the label is still used by %s.', 'taxmod-label'), implode(', ', $used)))) . ' '
+                . ListPage::iconButton('visibility', __('Open', 'taxmod-label'), $link) . '</td></tr>';
         }
         if ($body === '') {
-            $body = '<tr class="no-items"><td class="colspanchange" colspan="6">' . esc_html__('Noch keine Etiketten.', 'taxmod-label') . '</td></tr>';
+            $body = '<tr class="no-items"><td class="colspanchange" colspan="6">' . esc_html__('No labels yet.', 'taxmod-label') . '</td></tr>';
         }
         $categories = $service->records()['categories'];
-        $new        = [$service->records()['root'] => __('ohne Kategorie', 'taxmod-label')] + $categories;
+        $new        = [$service->records()['root'] => __('without category', 'taxmod-label')] + $categories;
 
         // D-1500: «Neues Etikett» stands in the list's one bar, not in a row of its own above it.
         $create = '<div class="alignleft actions"><form method="get" action="' . esc_url(admin_url('admin.php')) . '">'
             . '<input type="hidden" name="page" value="taxmod-lager-modul"><input type="hidden" name="module" value="' . esc_attr(self::SLUG) . '">'
-            . '<label>' . esc_html__('Kategorie', 'taxmod-label') . ' ' . SelectMarkup::of('neu', $new, null, false) . '</label> '
+            . '<label>' . esc_html__('Category', 'taxmod-label') . ' ' . SelectMarkup::of('neu', $new, null, false) . '</label> '
             // Nacht-Review 12.12., D2 (D-1683): no blue button in a bar.
-            . ListPage::button(__('Neues Etikett', 'taxmod-label')) . '</form></div>';
+            . ListPage::button(__('New label', 'taxmod-label')) . '</form></div>';
 
         // Design-Crawl 09.12. (D-1665): the page kind «Liste» — frame, head with count, one bar, one table.
-        return Screen::list(__('Etiketten', 'taxmod-label'), [[
+        return Screen::list(__('Labels', 'taxmod-label'), [[
             'notice' => $this->notice(),
-            'kinds'  => __('Etiketten', 'taxmod-label'),
+            'kinds'  => __('Labels', 'taxmod-label'),
             'count'  => count($labels),
-            'bar'    => Bar::list(sprintf(/* translators: %d: number of labels */ _n('%d Etikett', '%d Etiketten', count($labels), 'taxmod-label'), count($labels)), $create),
-            'table'  => Table::list([[__('Kategorie', 'taxmod-label'), '14em'], [__('Etikett', 'taxmod-label'), ''], [__('Größe', 'taxmod-label'), '14em'], [__('Benutzt von', 'taxmod-label'), '']], $body),
-        ]], '', (string) TAXMOD_LABEL_VERSION, __('Logistik', 'taxmod-label'));
+            'bar'    => Bar::list(sprintf(/* translators: %d: number of labels */ _n('%d label', '%d labels', count($labels), 'taxmod-label'), count($labels)), $create),
+            'table'  => Table::list([[__('Category', 'taxmod-label'), '14em'], [__('Label', 'taxmod-label'), ''], [__('Size', 'taxmod-label'), '14em'], [__('Used by', 'taxmod-label'), '']], $body),
+        ]], '', (string) TAXMOD_LABEL_VERSION, __('Logistics', 'taxmod-label'));
     }
 
     private function removeDialog(int $id, string $name): string
     {
-        $body = '<p>' . esc_html(sprintf(/* translators: %s: label name */ __('«%s» löschen? Es verschwindet auch aus den Rollen, die es erlauben.', 'taxmod-label'), $name)) . '</p>';
+        $body = '<p>' . esc_html(sprintf(/* translators: %s: label name */ __('Delete «%s»? It also disappears from the rolls that allow it.', 'taxmod-label'), $name)) . '</p>';
 
         return '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" class="taxmod-inline">'
             . '<input type="hidden" name="action" value="' . esc_attr(self::ACTION) . '"><input type="hidden" name="id" value="' . esc_attr((string) $id) . '">'
             . wp_nonce_field(self::ACTION, '_wpnonce', true, false)
-            . ListPage::dialogAction('taxmod-label-remove-' . $id, __('Löschen', 'taxmod-label'), __('Etikett löschen', 'taxmod-label'), $body, 'do', 'remove', __('Löschen', 'taxmod-label'), '', ListPage::ICON_DELETE)
+            . ListPage::dialogAction('taxmod-label-remove-' . $id, __('Delete', 'taxmod-label'), __('Delete label', 'taxmod-label'), $body, 'do', 'remove', __('Delete', 'taxmod-label'), '', ListPage::ICON_DELETE)
             . '</form>';
     }
 
@@ -178,28 +178,28 @@ final class LabelsPage
             'list'       => self::url(),
             'open'       => self::url(['etikett' => '']),
         ];
-        $title = (int) $label['id'] > 0 ? (string) $label['name'] : __('Neues Etikett', 'taxmod-label');
+        $title = (int) $label['id'] > 0 ? (string) $label['name'] : __('New label', 'taxmod-label');
 
         return $this->framed($title . ((int) $label['id'] > 0 ? ' · #' . $label['id'] : ''), '<div id="taxmod-label-editor" class="taxmod-label-editor" data-setup="' . esc_attr((string) wp_json_encode($setup, JSON_UNESCAPED_UNICODE)) . '">'
-            . '<noscript><p>' . esc_html__('Der Editor braucht JavaScript.', 'taxmod-label') . '</p></noscript></div>');
+            . '<noscript><p>' . esc_html__('The editor needs JavaScript.', 'taxmod-label') . '</p></noscript></div>');
     }
 
     private function notice(): string
     {
         $removed = sanitize_text_field(wp_unslash((string) ($_GET['entfernt'] ?? '')));
 
-        return $removed === '' ? '' : '<div class="notice notice-success inline"><p>' . esc_html(sprintf(/* translators: %s: label name */ __('«%s» gelöscht.', 'taxmod-label'), rawurldecode($removed))) . '</p></div>';
+        return $removed === '' ? '' : '<div class="notice notice-success inline"><p>' . esc_html(sprintf(/* translators: %s: label name */ __('«%s» deleted.', 'taxmod-label'), rawurldecode($removed))) . '</p></div>';
     }
 
     /** Design-Crawl 09.12. (D-1665): one label as the page kind «Satz» — the frame, its head and the way back to the list. */
     private function framed(string $name, string $details): string
     {
-        return Screen::record(__('Etikett', 'taxmod-label'), [
-            'kind'      => __('Etikett', 'taxmod-label'),
+        return Screen::record(__('Label', 'taxmod-label'), [
+            'kind'      => __('Label', 'taxmod-label'),
             'name'      => $name,
             'back'      => self::url(),
-            'backLabel' => __('Etiketten', 'taxmod-label'),
+            'backLabel' => __('Labels', 'taxmod-label'),
             'details'   => $details,
-        ], (string) TAXMOD_LABEL_VERSION, __('Logistik', 'taxmod-label'));
+        ], (string) TAXMOD_LABEL_VERSION, __('Logistics', 'taxmod-label'));
     }
 }

@@ -24,7 +24,7 @@ $taxmodLabelAutoloader = __DIR__ . '/vendor/autoload.php';
 
 if (! is_readable($taxmodLabelAutoloader)) {
     add_action('admin_notices', static function (): void {
-        echo '<div class="notice notice-error"><p>' . esc_html__('Taxmod Label: vendor/autoload.php fehlt — bitte das Release-Paket installieren.', 'taxmod-label') . '</p></div>';
+        echo '<div class="notice notice-error"><p>' . esc_html__('Taxmod Label: vendor/autoload.php is missing — please install the release package.', 'taxmod-label') . '</p></div>';
     });
 
     return;
