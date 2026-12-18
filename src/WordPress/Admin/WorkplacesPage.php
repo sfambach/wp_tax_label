@@ -73,6 +73,8 @@ final class WorkplacesPage
                 'name'      => $places[$chosen],
                 'back'      => self::url(),
                 'backLabel' => __('Workplaces', 'taxmod-label'),
+                // Stefan 2026-12-18: the head every record page has — number, path, the fields `head_fields` names, its picture.
+                'head'      => ['record' => $chosen],
                 'hint'      => $explain,
                 'details'   => ListPage::beside((string) apply_filters('taxmod_record_editor', '', $chosen, self::url(['satz' => $chosen])), $this->facts($chosen, $service))
                     . $this->preselect($chosen, $service),

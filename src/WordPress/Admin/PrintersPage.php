@@ -317,6 +317,9 @@ final class PrintersPage
             'name'      => $name,
             'back'      => $here(),
             'backLabel' => $isRoll ? __('Print media', 'taxmod-label') : __('Printer', 'taxmod-label'),
+            // Stefan 2026-12-18: the head every record page has — number, path, the fields `head_fields` names, the device's picture,
+            // and the first fact: what kind of medium it is, or which roll the printer holds.
+            'head'      => ['record' => $record, 'facts' => [[$isRoll ? __('Kind', 'taxmod-label') : __('Loaded roll', 'taxmod-label'), $facts[0][1]]]],
             'bar'       => $actions === '' ? '' : Bar::buttons([$actions]),
             // D-1409: the facts in the shared read-only table.
             'details'   => (isset($_GET['gewechselt']) ? self::rollChanged() : '') . ListPage::beside($form, Table::plain([], $facts)),
