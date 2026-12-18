@@ -91,7 +91,7 @@ final class LabelsPage
         if ($open > 0 || $copy > 0 || $new >= 0) {
             $label = $labels[$open ?: $copy] ?? null;
             if (($open > 0 || $copy > 0) && $label === null) {
-                return $this->framed('#' . ($open ?: $copy), '<div class="notice notice-error inline"><p>' . esc_html(sprintf(/* translators: %d: id */ __('No label: #%d.', 'taxmod-label'), $open ?: $copy)) . '</p></div>');
+                return $this->framed('#' . ($open ?: $copy), 0, '<div class="notice notice-error inline"><p>' . esc_html(sprintf(/* translators: %d: id */ __('No label: #%d.', 'taxmod-label'), $open ?: $copy)) . '</p></div>');
             }
             if ($copy > 0) {
                 $label = ['id' => 0, 'name' => sprintf(/* translators: %s: the name of the original */ __('%s (copy)', 'taxmod-label'), $label['name'])] + $label;
@@ -180,7 +180,7 @@ final class LabelsPage
         ];
         $title = (int) $label['id'] > 0 ? (string) $label['name'] : __('New label', 'taxmod-label');
 
-        return $this->framed($title . ((int) $label['id'] > 0 ? ' · #' . $label['id'] : ''), '<div id="taxmod-label-editor" class="taxmod-label-editor" data-setup="' . esc_attr((string) wp_json_encode($setup, JSON_UNESCAPED_UNICODE)) . '">'
+        return $this->framed($title, (int) $label['id'], '<div id="taxmod-label-editor" class="taxmod-label-editor" data-setup="' . esc_attr((string) wp_json_encode($setup, JSON_UNESCAPED_UNICODE)) . '">'
             . '<noscript><p>' . esc_html__('The editor needs JavaScript.', 'taxmod-label') . '</p></noscript></div>');
     }
 
@@ -192,13 +192,15 @@ final class LabelsPage
     }
 
     /** Design-Crawl 09.12. (D-1665): one label as the page kind «Satz» — the frame, its head and the way back to the list. */
-    private function framed(string $name, string $details): string
+    private function framed(string $name, int $id, string $details): string
     {
         return Screen::record(__('Label', 'taxmod-label'), [
             'kind'      => __('Label', 'taxmod-label'),
             'name'      => $name,
             'back'      => self::url(),
             'backLabel' => __('Labels', 'taxmod-label'),
+            // Stefan 2026-12-18: the modeller's one record head — the label's number (a new label has none yet).
+            'head'      => $id > 0 ? ['line' => esc_html(sprintf(/* translators: %d: record id */ __('No. %d', 'taxmod-label'), $id))] : [],
             'details'   => $details,
         ], (string) TAXMOD_LABEL_VERSION, __('Logistics', 'taxmod-label'));
     }

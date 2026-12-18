@@ -317,6 +317,8 @@ final class PrintersPage
             'name'      => $name,
             'back'      => $here(),
             'backLabel' => $isRoll ? __('Print media', 'taxmod-label') : __('Printer', 'taxmod-label'),
+            // Stefan 2026-12-18: the modeller's one record head — number and the record's pictures.
+            'head'      => ['line' => esc_html(sprintf(/* translators: %d: record id */ __('No. %d', 'taxmod-label'), $record)), 'picturesOf' => [$record]],
             'bar'       => $actions === '' ? '' : Bar::buttons([$actions]),
             // D-1409: the facts in the shared read-only table.
             'details'   => (isset($_GET['gewechselt']) ? self::rollChanged() : '') . ListPage::beside($form, Table::plain([], $facts)),

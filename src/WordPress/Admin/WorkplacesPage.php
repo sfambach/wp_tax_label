@@ -73,6 +73,8 @@ final class WorkplacesPage
                 'name'      => $places[$chosen],
                 'back'      => self::url(),
                 'backLabel' => __('Workplaces', 'taxmod-label'),
+                // Stefan 2026-12-18: the modeller's one record head — number and the record's pictures.
+                'head'      => ['line' => esc_html(sprintf(/* translators: %d: record id */ __('No. %d', 'taxmod-label'), $chosen)), 'picturesOf' => [$chosen]],
                 'hint'      => $explain,
                 'details'   => ListPage::beside((string) apply_filters('taxmod_record_editor', '', $chosen, self::url(['satz' => $chosen])), $this->facts($chosen, $service))
                     . $this->preselect($chosen, $service),

@@ -6,6 +6,8 @@ return [
     'language'           => 'de_DE',
     'plural-forms'       => 'nplurals=2; plural=(n != 1);',
     'messages'           => [
+        // Stefan 18.12.: the record head of labels, printers, print media and workplaces.
+        'No. %d' => 'Nr. %d',
         '%d label'                                                                       => '%d Etikett' . "\0" . '%d Etiketten',
         '%s (copy)'                                                                      => '%s (Kopie)',
         '%s cannot take this print medium; it is not in its «Print media».'            => '%s kann dieses Druckmedium nicht; es steht nicht in seinen «Druckmedien».',
