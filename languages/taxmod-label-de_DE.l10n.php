@@ -165,6 +165,7 @@ return [
         'Unknown type «%s».'                                                           => 'Unbekannter Typ «%s».',
         'Used by'                                                                        => 'Benutzt von',
         'What can be printed here'                                                       => 'Was hier gedruckt werden kann',
+        'Roll and labels'                                                                => 'Rolle und Etiketten',
         'When printing, the first rule that fits applies: it chooses the label and, if set, printer and copies. Empty conditions always fit. If none fits, the preselection stays as before; without a printer in the rule the dialog starts with the workplace\'s default printer.' => 'Beim Drucken gilt die erste Regel, die passt: sie wählt das Etikett, wenn gesetzt auch Drucker und Anzahl. Leere Bedingungen passen immer. Passt keine, bleibt die Vorwahl wie bisher; ohne Drucker in der Regel beginnt der Dialog mit dem Standarddrucker des Arbeitsplatzes.',
         'Which roll is loaded now?'                                                      => 'Welche Rolle ist jetzt eingelegt?',
         'without category'                                                               => 'ohne Kategorie',
