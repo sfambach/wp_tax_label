@@ -550,7 +550,7 @@
 	// The PDF from the owner's own disk: read here, never sent anywhere. A closed file dialog answers nothing.
 	function pick() {
 		return new Promise(function (done) {
-			var input = document.createElement('input');
+			var input = document.createElement('input'); // G20: the browser's file picker, no field value, Etiketten
 			input.type = 'file';
 			input.accept = 'application/pdf,.pdf';
 			input.addEventListener('change', function () {

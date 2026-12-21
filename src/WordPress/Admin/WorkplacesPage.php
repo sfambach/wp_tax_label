@@ -162,15 +162,15 @@ final class WorkplacesPage
         $workplace = $service->workplaceRecord($place);
         $catalog   = $service->catalog();
         $printers  = $workplace === null ? [] : $catalog->at($workplace)->printerList();
-        $rows      = '';
+        $rows      = [];
         foreach ($printers as $id => $printer) {
             $labels = implode(', ', array_unique(array_map(static fn (int $t): string => (string) ($catalog->get($t)['name'] ?? '#' . $t), $printer['allows'] ?? [])));
-            $rows  .= '<tr><th scope="row" class="taxmod-width-14em">' . esc_html($id === $workplace?->defaultPrinter ? '★ ' : '') . LabelButton::link(PrintersPage::url(['satz' => $id]), (string) ($printer['name'] ?? '#' . $id)) . '</th>'
-                . '<td>' . esc_html((string) ($printer['roll_name'] ?? '') ?: '—') . '<br><span class="description">' . esc_html($labels ?: __('no labels', 'taxmod-label')) . '</span></td></tr>';
+            $rows[] = [esc_html($id === $workplace?->defaultPrinter ? '★ ' : '') . LabelButton::link(PrintersPage::url(['satz' => $id]), (string) ($printer['name'] ?? '#' . $id)),
+                esc_html((string) ($printer['roll_name'] ?? '') ?: '—') . '<br><span class="description">' . esc_html($labels ?: __('no labels', 'taxmod-label')) . '</span>'];
         }
 
-        return '<table class="widefat striped"><thead><tr><th colspan="2">' . esc_html__('What can be printed here', 'taxmod-label') . '</th></tr></thead>'
-            . ($rows === '' ? '<tr><td colspan="2">' . esc_html__('No active printers assigned.', 'taxmod-label') . '</td></tr>' : $rows) . '</table>';
+        // G24 (Stefan 21.12. «same look = same building block»): the modeller's plain table.
+        return Table::plain([[__('Printer', 'taxmod-label')], [__('Roll and labels', 'taxmod-label')]], $rows, __('No active printers assigned.', 'taxmod-label'));
     }
 
     /**
