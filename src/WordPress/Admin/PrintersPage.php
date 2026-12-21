@@ -331,16 +331,17 @@ final class PrintersPage
 
     /**
      * D-1231: the printer's on/off switch in its row — the modeller's look (ToggleMarkup), sent in the background like every act (D-1408).
+     * ToggleMarkup::input in a save-at-once form (Modeller autosave "act") — no hand-made button around the track.
      */
     private static function activeSwitch(int $printer, string $name, bool $on): string
     {
         $title = sprintf($on ? /* translators: %s: printer */ __('Switch off %s', 'taxmod-label') : /* translators: %s: printer */ __('Switch on %s', 'taxmod-label'), $name);
 
-        return '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" class="taxmod-inline">'
+        // Stefan 21.12.: saving at once is the form's property (data-taxmod-autosave="act"); the switch only sends its change.
+        return '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" class="taxmod-inline" data-taxmod-autosave="act">'
             . '<input type="hidden" name="action" value="' . esc_attr(self::ACTION) . '"><input type="hidden" name="printer" value="' . esc_attr((string) $printer) . '">'
-            . '<input type="hidden" name="on" value="' . ($on ? '0' : '1') . '">' . wp_nonce_field(self::ACTION, '_wpnonce', true, false)
-            . '<button type="submit" name="do" value="active" class="button-link" role="switch" aria-checked="' . ($on ? 'true' : 'false') . '" title="' . esc_attr($title) . '" aria-label="' . esc_attr($title) . '">' // G20: Schalter (role=switch), kein Knopf, Etiketten
-            . ToggleMarkup::track($on) . '</button></form>';
+            . '<input type="hidden" name="do" value="active">' . wp_nonce_field(self::ACTION, '_wpnonce', true, false)
+            . '<span title="' . esc_attr($title) . '">' . ToggleMarkup::input('on', $on) . '</span></form>';
     }
 
     /**
