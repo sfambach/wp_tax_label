@@ -136,7 +136,7 @@ final class LabelButton
                 __('Cancel', 'taxmod-label')
             )
             . '</form>'
-            . self::sendScript();
+            . self::dialogScript();
     }
 
     /** admin-post: capability, nonce, validate, then queue for the service or hand out the PDF. */
@@ -498,18 +498,21 @@ final class LabelButton
      */
     private static function printerField(array $printers, ?int $label = null): string
     {
-        $options = '<option value="" data-allows="*">' . esc_html__('Without printer (as before)', 'taxmod-label') . '</option>';
-        $first   = true;
+        $options = [];
+        $allows  = [];
+        $chosen  = null;
         foreach ($printers as $id => $printer) {
-            $allows  = $label === null ? [] : array_map('intval', (array) ($printer['allows'] ?? []));
-            $pick    = $first && ($label === null || in_array($label, $allows, true));
-            $first   = $first && ! $pick;
-            $options .= '<option value="' . (int) $id . '" data-allows="' . esc_attr($label === null ? '*' : implode(' ', $allows)) . '"' . ($pick ? ' selected' : '') . '>'
-                . esc_html(trim((string) ($printer['name'] ?? '') . ' · ' . (string) ($printer['roll_name'] ?? ''), ' ·')) . '</option>';
+            $may            = $label === null ? [] : array_map('intval', (array) ($printer['allows'] ?? []));
+            $chosen       ??= $label === null || in_array($label, $may, true) ? (string) (int) $id : null;
+            $options[(int) $id] = trim((string) ($printer['name'] ?? '') . ' · ' . (string) ($printer['roll_name'] ?? ''), ' ·');
+            $allows[]           = [(int) $id, $label === null ? '*' : implode(' ', $may)];
         }
 
+        // G20 (Stefan 21.12. «same look = same building block»): the modeller's select; which labels each printer's roll allows
+        // travels as one list on it in the workplace's order (its default first), read by assets/label-dialog.js.
         return '<label class="taxmod-stacked"><span class="taxmod-stacked-name">' . esc_html__('Printer', 'taxmod-label') . '</span>'
-            . '<select name="printer" data-taxmod-label-printer>' . $options . '</select></label>';
+            . SelectMarkup::of('printer', $options, $chosen ?? '', true, attributes: ['data-taxmod-label-printer' => '', 'data-taxmod-label-allows' => (string) wp_json_encode($allows)], nothingWord: __('Without printer (as before)', 'taxmod-label'))
+            . '</label>';
     }
 
     /**
@@ -527,7 +530,8 @@ final class LabelButton
             : ($caption !== '' ? $caption : __('The image, as large as it fits on the label. Without a printer the browser prints.', 'taxmod-label'));
         $options = self::printerField($printers)
             . '<span class="description taxmod-block">' . esc_html($text) . '</span>';
-        $foot = ListPage::button(__('Print', 'taxmod-label'), primary: true, attributes: ['data-taxmod-label62-send' => ''], action: 'label62-send');
+        // D-1683: a dialog's confirm is the one blue button outside a position — the same as «Print» in the label dialog above.
+        $foot = ListPage::button(__('Print', 'taxmod-label'), '', true, attributes: ['data-taxmod-label62-send' => ''], action: 'label62-send');
 
         return \Taxmod\Core\Renderer\DialogMarkup::of(
             'taxmod-label62-dialog',
@@ -608,7 +612,7 @@ final class LabelButton
             . '</label>'
             . self::printerField($printers, $chosen)
             . self::variantChooser($template)
-            . self::chooserScript();
+            . self::dialogScript();
 
         return ['html' => $html, 'hidden' => $hidden];
     }
@@ -720,34 +724,27 @@ final class LabelButton
     }
 
     /**
-     * Once per page: «Print» sends the form in the background, closes the dialog and hands the answer to the page's message
-     * place as the event `taxmod:message` ({text, ok}); a page without one (nobody cancels the event) shows the shared
-     * `taxmod-toast`. Without the script the form posts and the page comes back as before.
+     * Once per page (D-1068: scripts live in a file): assets/label-dialog.js — «Print» in the background with its answer as
+     * `taxmod:message`, the preview (D-1207), and printers whose roll does not allow the chosen label kept from being picked.
+     * Without the script the form posts and the page comes back as before. Returns '' so callers can keep appending it.
      */
-    private static function sendScript(): string
+    private static function dialogScript(): string
     {
-        static $done = false;
-        if ($done) {
+        if (wp_script_is('taxmod-label-dialog', 'enqueued')) {
             return '';
         }
-        $done = true;
+        wp_enqueue_script('taxmod-label-dialog', Plugin::url('assets/label-dialog.js'), [], Plugin::VERSION, true);
+        wp_localize_script('taxmod-label-dialog', 'taxmodLabelDialog', [
+            'action'       => self::ACTION,
+            'statusAction' => self::STATUS_ACTION,
+            'nonceField'   => self::NONCE,
+            'ajaxUrl'      => admin_url('admin-ajax.php'),
+            'failed'       => __('The label could not be printed.', 'taxmod-label'),
+            'drawing'      => __('Drawing …', 'taxmod-label'),
+            'noPreview'    => __('The preview cannot be drawn.', 'taxmod-label'),
+        ]);
 
-        return '<script>(function(){function toast(t,ok){document.querySelectorAll(".taxmod-toast").forEach(function(o){o.parentNode.removeChild(o);});'
-            . 'var d=document.createElement("div");d.className="taxmod-toast "+(ok?"taxmod-toast-ok":"taxmod-toast-bad");d.setAttribute("role","status");d.textContent=t;document.body.appendChild(d);}'
-            . 'function say(t,ok){var ev=new CustomEvent("taxmod:message",{detail:{text:t,ok:ok},cancelable:true});if(document.dispatchEvent(ev)){toast(t,ok);}}'
-            . 'function watch(f,job,n){if(n>=200){return;}setTimeout(function(){var d=new FormData();d.append("action",' . wp_json_encode(self::STATUS_ACTION) . ');d.append("job",job);'
-            . 'var nn=f.querySelector("input[name=' . self::NONCE . ']");if(nn){d.append(' . wp_json_encode(self::NONCE) . ',nn.value);}'
-            . 'fetch(' . wp_json_encode(admin_url('admin-ajax.php')) . ',{method:"POST",body:d,credentials:"same-origin"}).then(function(r){return r.json();}).then(function(j){'
-            . 'if(!j||!j.success){return;}if(j.data.done){say(j.data.message,!!j.data.ok);return;}if(j.data.waiting&&j.data.waiting!==f.dataset.waiting){f.dataset.waiting=j.data.waiting;say(j.data.waiting,false);}watch(f,job,n+1);}).catch(function(){});},3000);}'
-            . 'function send(f,b,data,again){var st=0;'
-            . 'fetch(f.getAttribute("action"),{method:"POST",body:data,credentials:"same-origin"}).then(function(r){st=r.status;return r.json();}).then(function(j){'
-            . 'if(j&&!j.success&&j.data&&j.data.nonce&&again){document.querySelectorAll("input[name=' . self::NONCE . ']").forEach(function(n){n.value=j.data.nonce;});data.set(' . wp_json_encode(self::NONCE) . ',j.data.nonce);send(f,b,data,false);return;}'
-            . 'say((j&&j.data&&j.data.message)||' . wp_json_encode(__('The label could not be printed.', 'taxmod-label')) . ',!!(j&&j.success));'
-            . 'if(j&&j.success){var sw=f.querySelector(".taxmod-dialog-switch");if(sw){sw.checked=false;}if(j.data.job){watch(f,j.data.job,0);}}b.disabled=false;})'
-            . '.catch(function(){say(' . wp_json_encode(__('The label could not be printed.', 'taxmod-label')) . '+(st?" (HTTP "+st+")":""),false);b.disabled=false;});}'
-            . 'document.addEventListener("submit",function(e){var f=e.target,b=e.submitter;if(!f||!b||b.name!=="how"||b.value!=="service"){return;}'
-            . 'var a=f.querySelector("input[name=action]");if(!a||a.value!==' . wp_json_encode(self::ACTION) . '||!window.fetch||!window.FormData){return;}'
-            . 'e.preventDefault();var data=new FormData(f);data.append("how","service");data.append("taxmod_ajax","1");b.disabled=true;send(f,b,data,true);},true);})();</script>';
+        return '';
     }
 
     public static function previewShown(): bool
@@ -774,42 +771,7 @@ final class LabelButton
         return '<span class="taxmod-label-dialog-preview" data-taxmod-label-preview><span class="taxmod-stacked-name">' . esc_html__('Preview', 'taxmod-label') . '</span>'
             . '<iframe title="' . esc_attr__('Label preview', 'taxmod-label') . '" class="taxmod-label-preview-sheet"></iframe>'
             . '<span class="description taxmod-block" data-taxmod-label-preview-note></span></span>'
-            . self::previewScript();
-    }
-
-    /** Once per page: fetch the dialog's own PDF (one copy) into its preview frame, on opening and on each change. */
-    private static function previewScript(): string
-    {
-        static $done = false;
-        if ($done) {
-            return '';
-        }
-        $done = true;
-
-        return '<script>(function(){var timers=new WeakMap();function show(f){var box=f&&f.querySelector("[data-taxmod-label-preview]");if(!box||!window.fetch||!window.FormData){return;}'
-            . 'var frame=box.querySelector("iframe"),note=box.querySelector("[data-taxmod-label-preview-note]"),data=new FormData(f);data.set("how","pdf");data.set("copies","1");data.set("preview","1");note.textContent=' . wp_json_encode(__('Drawing …', 'taxmod-label')) . ';'
-            . 'fetch(f.getAttribute("action"),{method:"POST",body:data,credentials:"same-origin"}).then(function(r){var pdf=(r.headers.get("Content-Type")||"").indexOf("application/pdf")===0;return r.ok&&pdf?r.blob():Promise.reject();})'
-            . '.then(function(b){if(frame.dataset.url){URL.revokeObjectURL(frame.dataset.url);}frame.dataset.url=URL.createObjectURL(b);frame.src=frame.dataset.url+"#toolbar=0&navpanes=0&view=Fit";note.textContent="";})'
-            . '.catch(function(){note.textContent=' . wp_json_encode(__('The preview cannot be drawn.', 'taxmod-label')) . ';});}'
-            . 'function later(f){clearTimeout(timers.get(f));timers.set(f,setTimeout(function(){show(f);},250));}'
-            . 'document.addEventListener("change",function(e){var t=e.target,f=t&&t.form;if(!f||!f.querySelector("[data-taxmod-label-preview]")){return;}'
-            . 'if(t.classList.contains("taxmod-dialog-switch")){if(t.checked){later(f);}return;}if(t.name!=="copies"){later(f);}});})();</script>';
-    }
-
-    /** Once per page: a printer whose loaded roll does not allow the chosen label cannot be picked. */
-    private static function chooserScript(): string
-    {
-        static $done = false;
-        if ($done) {
-            return '';
-        }
-        $done = true;
-
-        return '<script>(function(){function sync(form,pick){var l=form.querySelector("[data-taxmod-label-choice]"),p=form.querySelector("[data-taxmod-label-printer]");if(!l||!p){return;}'
-            . 'var keep=null;Array.prototype.forEach.call(p.options,function(o){var a=(o.getAttribute("data-allows")||"").split(" ");o.disabled=a.indexOf("*")<0&&a.indexOf(l.value)<0;if(!o.disabled&&o.value!==""&&keep===null){keep=o;}});'
-            . 'if(pick||(p.selectedOptions.length&&p.selectedOptions[0].disabled)){p.value=keep?keep.value:"";}}'
-            . 'document.addEventListener("change",function(e){if(e.target.matches&&e.target.matches("[data-taxmod-label-choice]")){sync(e.target.form,true);}});'
-            . 'document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("[data-taxmod-label-choice]").forEach(function(l){sync(l.form,false);});});})();</script>';
+            . self::dialogScript();
     }
 
     /**

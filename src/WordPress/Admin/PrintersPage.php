@@ -2,7 +2,6 @@
 
 namespace TaxmodLabel\WordPress\Admin;
 
-use Taxmod\Core\Description\InputKind;
 use Taxmod\WordPress\Draw\SelectMarkup;
 use Taxmod\WordPress\Admin\ListPage;
 use Taxmod\WordPress\Admin\Table;
@@ -133,12 +132,16 @@ final class PrintersPage
     /** Einstellungen › Druck › Allgemein: settings that hold for every printer, starting with the dialog's preview switch. */
     public function general(): string
     {
-        $switch = '<input type="hidden" name="' . esc_attr(LabelButton::PREVIEW_OPTION) . '" value="0"><label class="taxmod-space-right">' . ListPage::field(InputKind::Tick, LabelButton::PREVIEW_OPTION, '1', ['checked' => (string) (LabelButton::previewShown()) === '1']) . ' ' . esc_html__('Show the label preview in the print dialog', 'taxmod-label') . '</label>';
+        // G24 (Stefan 21.12. «same look = same building block»): a settings row of the modeller with its switch, no own heading.
+        $rows = ListPage::settings([[
+            'label'   => __('Print dialog', 'taxmod-label'),
+            'control' => ToggleMarkup::input(LabelButton::PREVIEW_OPTION, LabelButton::previewShown()),
+            'hint'    => __('Show the label preview in the print dialog', 'taxmod-label'),
+        ]]);
 
         // Design-Crawl 09.12. (D-1665): the page kind «Einstellungen».
         return Screen::settings(__('Print – General', 'taxmod-label'), '', '', (isset($_GET['vorschau']) ? '<div class="notice notice-success inline"><p>' . esc_html__('Saved.', 'taxmod-label') . '</p></div>' : '')
-            . '<h2>' . esc_html__('Print dialog', 'taxmod-label') . '</h2>'
-            . '<p>' . self::form('preview', $switch, __('Save', 'taxmod-label')) . '</p>', (string) TAXMOD_LABEL_VERSION, __('Logistics', 'taxmod-label'));
+            . self::form('preview', $rows, __('Save', 'taxmod-label')), (string) TAXMOD_LABEL_VERSION, __('Logistics', 'taxmod-label'));
     }
 
     public function render(): string
