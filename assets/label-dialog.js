@@ -82,6 +82,15 @@
 		} );
 	}
 
+	// Load time 22.12.: a dialog whose inside is still loading (or failed to) prints nothing — the template is not there yet.
+	document.addEventListener( 'submit', function ( e ) {
+		var f = e.target, a = f && f.querySelector && f.querySelector( 'input[name=action]' ), w = f && f.querySelector && f.querySelector( '.taxmod-list-lazy' );
+		if ( a && a.value === cfg.action && w && w.dataset.state !== 'done' ) {
+			e.preventDefault();
+			e.stopImmediatePropagation();
+		}
+	}, true );
+
 	document.addEventListener( 'submit', function ( e ) {
 		var f = e.target, b = e.submitter;
 		if ( ! f || ! b || b.name !== 'how' || b.value !== 'service' ) {
@@ -174,6 +183,18 @@
 			return;
 		}
 		if ( t.name !== 'copies' ) {
+			later( f );
+		}
+	} );
+
+	// Load time 22.12.: the inside arrived when the dialog opened — the printers follow the template, the preview is drawn.
+	document.addEventListener( 'taxmod:details', function ( e ) {
+		var f = e.target && e.target.closest && e.target.closest( 'form' );
+		if ( ! f ) {
+			return;
+		}
+		sync( f, false );
+		if ( f.querySelector( '[data-taxmod-label-preview]' ) ) {
 			later( f );
 		}
 	} );

@@ -48,6 +48,9 @@ final class LabelButton
      */
     public const FILTER = 'taxmod_label_button';
 
+    /** Load time 22.12.: the inside of a print dialog, for a module that draws it when the dialog opens ({@see self::insideOf()}). */
+    public const INSIDE_FILTER = 'taxmod_label_inside';
+
     public const ACTION = 'taxmod_label_queue';
 
     public const NONCE = '_taxmod_label_nonce';
@@ -67,6 +70,7 @@ final class LabelButton
     public static function boot(): void
     {
         add_filter(self::FILTER, static fn (mixed $html, string $prefix = '', int $id = 0, string $title = '', string $subtitle = '', int $copies = 1, array $template = []): string => self::render($prefix, $id, $title, $subtitle, $copies, $template), 20, 7);
+        add_filter(self::INSIDE_FILTER, static fn (mixed $html, string $prefix = '', int $id = 0, string $title = '', string $subtitle = '', int $copies = 1, array $template = []): string => self::insideOf($prefix, $id, $title, $subtitle, $copies, $template), 20, 7);
     }
 
     /** Only where admin-post.php and admin-ajax.php answer (D-1187). */
@@ -84,19 +88,60 @@ final class LabelButton
         }
         do_action(Modeller::STYLE_ACTION);
 
-        $label    = new LabelContent($prefix . '-' . $id, $title, $subtitle);
+        $label   = new LabelContent($prefix . '-' . $id, $title, $subtitle);
+        $service = self::serviceIsSetUp();
+        $switch  = 'taxmod-label-' . strtolower($prefix) . '-' . $id;
+        $lazy    = is_array($template['lazy'] ?? null) ? $template['lazy'] : null;
+        // Load time 22.12.: a module with many labels on one page (a print dialog per lot in «Eingebucht») hands only where to
+        // ask; the dialog's inside — template, printer, copies, preview — is drawn by {@see self::inside()} when it opens.
+        $inside  = $lazy === null
+            ? self::inside($prefix, $label, $copies, $template)
+            : ListPage::lazyDetails((string) ($lazy['source'] ?? ''), (array) ($lazy['args'] ?? []));
+
+        $foot = ($service ? ListPage::button(__('Print', 'taxmod-label'), '', true, 'how', 'service') : '')
+            . ListPage::button(__('Open as PDF', 'taxmod-label'), '', ! $service, 'how', 'pdf', attributes: ['formtarget' => '_blank']);
+
+        return '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" class="taxmod-inline">'
+            . '<input type="hidden" name="action" value="' . esc_attr(self::ACTION) . '">'
+            . wp_nonce_field(self::ACTION, self::NONCE, true, false)
+            . '<input type="hidden" name="code" value="' . esc_attr($label->code) . '">'
+            . '<input type="hidden" name="title" value="' . esc_attr($label->title) . '">'
+            . '<input type="hidden" name="subtitle" value="' . esc_attr($label->subtitle) . '">'
+            . \Taxmod\Core\Renderer\DialogMarkup::of(
+                $switch,
+                // D-1230: the printer instead of the word, in every module that asks for this button.
+                ListPage::icon(ListPage::ICON_PRINT, __('Print label', 'taxmod-label')),
+                esc_html__('Print a label', 'taxmod-label'),
+                '<span class="taxmod-dialog-body taxmod-dialog-body-text">' . $inside . '</span>',
+                $foot,
+                // Live-Check 7 (21.11.2026): the opener is a square like every other row button (D-1511 rule 3), 51 px were 32.
+                'button taxmod-square taxmod-dialog-open',
+                '',
+                __('Cancel', 'taxmod-label')
+            )
+            . '</form>'
+            . self::dialogScript();
+    }
+
+    /**
+     * The inside of the print dialog: the template or format, the copies, the label's line and the preview, with the hidden fields
+     * the choice needs — drawn with the page, or by the module when the dialog opens ({@see self::render()}, `lazy`).
+     *
+     * @param array<string, mixed> $template
+     */
+    public static function inside(string $prefix, LabelContent $label, int $copies, array $template): string
+    {
         // Prüftor 21.11. (INF-137): a module whose print rules chose nothing says so; the dialog then names that and links to the rules.
         $noRule   = ($template['no_rule'] ?? false) === true;
-        $template = self::expanded(array_diff_key($template, ['no_rule' => 1]));
-        $chooser = self::chooser($label, $template);
-        $filled = $chooser === null ? self::filled($label, $template) : null;
-        $default = self::DEFAULT_FORMAT[$prefix] ?? 'material62';
-        $options = [];
+        $template = self::expanded(array_diff_key($template, ['no_rule' => 1, 'lazy' => 1]));
+        $chooser  = self::chooser($label, $template);
+        $filled   = $chooser === null ? self::filled($label, $template) : null;
+        $default  = self::DEFAULT_FORMAT[$prefix] ?? 'material62';
+        $options  = [];
         foreach (LabelFormat::shipped() as $format) {
             $options[$format->key] = self::size($format);
         }
         $service = self::serviceIsSetUp();
-        $switch = 'taxmod-label-' . strtolower($prefix) . '-' . $id;
 
         // His wish 2026-11-07: «vorschaubild im druckdialog nach rechts zumindest für desktop» — options left, preview right; on a
         // narrow screen the preview stays below (assets/admin.css).
@@ -112,31 +157,25 @@ final class LabelButton
             . ($service ? '' : '<span class="description taxmod-block-note">' . esc_html__('No print service set up: the label opens as PDF to print from the browser.', 'taxmod-label') . '</span>'),
             self::previewBox());
 
-        $foot = ($service ? ListPage::button(__('Print', 'taxmod-label'), '', true, 'how', 'service') : '')
-            . ListPage::button(__('Open as PDF', 'taxmod-label'), '', ! $service, 'how', 'pdf', attributes: ['formtarget' => '_blank']);
 
-        return '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" class="taxmod-inline">'
-            . '<input type="hidden" name="action" value="' . esc_attr(self::ACTION) . '">'
-            . wp_nonce_field(self::ACTION, self::NONCE, true, false)
-            . '<input type="hidden" name="code" value="' . esc_attr($label->code) . '">'
-            . '<input type="hidden" name="title" value="' . esc_attr($label->title) . '">'
-            . '<input type="hidden" name="subtitle" value="' . esc_attr($label->subtitle) . '">'
-            . ($filled === null ? '' : '<input type="hidden" name="document" value="' . esc_attr($filled->toJson()) . '">')
+        return ($filled === null ? '' : '<input type="hidden" name="document" value="' . esc_attr($filled->toJson()) . '">')
             . ($chooser === null ? '' : $chooser['hidden'])
-            . \Taxmod\Core\Renderer\DialogMarkup::of(
-                $switch,
-                // D-1230: the printer instead of the word, in every module that asks for this button.
-                ListPage::icon(ListPage::ICON_PRINT, __('Print label', 'taxmod-label')),
-                esc_html__('Print a label', 'taxmod-label'),
-                '<span class="taxmod-dialog-body taxmod-dialog-body-text">' . $body . '</span>',
-                $foot,
-                // Live-Check 7 (21.11.2026): the opener is a square like every other row button (D-1511 rule 3), 51 px were 32.
-                'button taxmod-square taxmod-dialog-open',
-                '',
-                __('Cancel', 'taxmod-label')
-            )
-            . '</form>'
-            . self::dialogScript();
+            . $body;
+    }
+
+    /**
+     * Load time 22.12.: the inside of a print dialog a module draws when it opens — the same as {@see self::render()} draws with
+     * the page, for the filter `taxmod_label_inside`.
+     *
+     * @param array<string, mixed> $template
+     */
+    public static function insideOf(string $prefix, int $id, string $title, string $subtitle = '', int $copies = 1, array $template = []): string
+    {
+        if (! LabelKinds::has($prefix) || $id <= 0 || trim($title) === '' || ! current_user_can(\Taxmod\WordPress\Rights::VIEW)) {
+            return '';
+        }
+
+        return self::inside($prefix, new LabelContent($prefix . '-' . $id, $title, $subtitle), $copies, $template);
     }
 
     /** admin-post: capability, nonce, validate, then queue for the service or hand out the PDF. */
