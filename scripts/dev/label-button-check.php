@@ -93,6 +93,19 @@ $claim('er nennt weiter Satz, Code und die Werte des Moduls', ($new['record'] ??
 $claim('die Auswahl bietet dieselben Etiketten und Drucker wie zuvor', preg_match_all('/<option[^>]*>[^<]*<\/option>/', $before, $a) === preg_match_all('/<option[^>]*>[^<]*<\/option>/', $after, $b) && $a[0] === $b[0]);
 $claim('der Knopf ist höchstens halb so groß wie zuvor', strlen($after) * 2 <= strlen($before));
 
+// 2b — Load time 22.12.: drawn when the dialog opens, the dialog posts the same as drawn with the page — for both kinds of host.
+$lazy = ['lazy' => ['source' => 'check_label', 'args' => ['lot' => '815']]];
+foreach (['fremd' => new LabelCatalog(), 'Katalog' => $catalog] as $kind => $host) {
+    $as($host);
+    $eager  = $draw($dialog);
+    $shell  = $draw($lazy + $dialog);
+    $inside = (string) apply_filters(LabelButton::INSIDE_FILTER, '', 'P', 815, $title, 'Unterzeile', 1, $dialog);
+    $filled = (string) preg_replace('/<div class="taxmod-list-lazy"[^>]*>.*?<\/div>/s', $inside, $shell, 1);
+    $claim("nachgeladen ({$kind}): der Rahmen trägt keine Auswahl, nur den Platzhalter", str_contains($shell, 'taxmod-list-lazy') && ! str_contains($shell, '<option') && ! str_contains($shell, 'name="copies"'));
+    $claim("nachgeladen ({$kind}): gefüllt schickt der Dialog dasselbe wie mit der Seite gezeichnet (Etikett, Drucker, Anzahl)", $posted($filled) === $posted($eager) && $posted($eager) !== []);
+    $claim("nachgeladen ({$kind}): dieselben Auswahlen", preg_match_all('/<option[^>]*>[^<]*<\/option>/', $eager, $e) === preg_match_all('/<option[^>]*>[^<]*<\/option>/', $filled, $f) && $e[0] === $f[0]);
+}
+
 // 3 — what the server fills is the document the dialog posted before, for every label.
 $fill = $button->getMethod('documentOf');
 $same = true;
