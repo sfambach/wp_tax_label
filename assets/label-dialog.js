@@ -5,6 +5,8 @@
  *   `taxmod:message` ({text, ok}); a page without one (nobody cancels the event) shows the shared `taxmod-toast`.
  * - The preview (D-1207) fetches the dialog's own PDF (one copy) into its frame, on opening and on each change.
  * - A printer whose loaded roll does not allow the chosen label cannot be picked.
+ * - The form's one-time mark (D-1434, `_taxmod_once`, put in by the modeller's live.js) is used up by a print sent in the
+ *   background; the dialog then clears it, so the next print from the same page carries a fresh one. The preview never sends it.
  *
  * Settings come from `taxmodLabelDialog` (wp_localize_script).
  */
@@ -56,9 +58,18 @@
 		}, 3000 );
 	}
 
+	// Stefan 22.12. «2. Position manuell drucken … geht nur nach Refresh»: the server took the mark with the first print and answered
+	// a second print from the same page with the page of the first (no job, no message). Cleared, live.js puts a fresh one in.
+	function freshMark( f ) {
+		var m = cfg.onceField ? f.querySelector( 'input[name="' + cfg.onceField + '"]' ) : null;
+		if ( m ) {
+			m.value = '';
+		}
+	}
+
 	function send( f, b, data, again ) {
 		var st = 0;
-		fetch( f.getAttribute( 'action' ), { method: 'POST', body: data, credentials: 'same-origin' } ).then( function ( r ) { st = r.status; return r.json(); } ).then( function ( j ) {
+		fetch( f.getAttribute( 'action' ), { method: 'POST', body: data, credentials: 'same-origin' } ).then( function ( r ) { st = r.status; freshMark( f ); return r.json(); } ).then( function ( j ) {
 			if ( j && ! j.success && j.data && j.data.nonce && again ) {
 				document.querySelectorAll( 'input[name="' + cfg.nonceField + '"]' ).forEach( function ( n ) { n.value = j.data.nonce; } );
 				data.set( cfg.nonceField, j.data.nonce );
@@ -119,6 +130,9 @@
 		data.set( 'how', 'pdf' );
 		data.set( 'copies', '1' );
 		data.set( 'preview', '1' );
+		if ( cfg.onceField ) {
+			data.delete( cfg.onceField );
+		}
 		note.textContent = cfg.drawing;
 		fetch( f.getAttribute( 'action' ), { method: 'POST', body: data, credentials: 'same-origin' } ).then( function ( r ) {
 			var pdf = ( r.headers.get( 'Content-Type' ) || '' ).indexOf( 'application/pdf' ) === 0;
