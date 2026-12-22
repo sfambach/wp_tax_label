@@ -188,7 +188,7 @@ final class LabelsPage
     {
         $removed = sanitize_text_field(wp_unslash((string) ($_GET['entfernt'] ?? '')));
 
-        return $removed === '' ? '' : '<div class="notice notice-success inline"><p>' . esc_html(sprintf(/* translators: %s: label name */ __('«%s» deleted.', 'taxmod-label'), rawurldecode($removed))) . '</p></div>';
+        return $removed === '' ? '' : '<div class="notice notice-success"><p>' . esc_html(sprintf(/* translators: %s: label name */ __('«%s» deleted.', 'taxmod-label'), rawurldecode($removed))) . '</p></div>';
     }
 
     /** Design-Crawl 09.12. (D-1665): one label as the page kind «Satz» — the frame, its head and the way back to the list. */
