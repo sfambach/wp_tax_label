@@ -117,6 +117,9 @@ final class LabelsPage
      */
     private static function bulk(string $bulk, array $ids): string
     {
+        if ($ids === []) {
+            throw new \InvalidArgumentException(__('Nothing selected.', 'taxmod-label'));
+        }
         $abilities = new LabelAbilities();
         $labels    = $abilities->labels(new LabelService(), true);
         $done      = [];

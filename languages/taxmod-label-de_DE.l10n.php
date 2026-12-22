@@ -187,5 +187,6 @@ return [
         'Not deleted:' => 'Nicht gelöscht:',
         'Each marked label is saved once more as «… (copy)», in the same category, with its layout, size and rolls. Back via «Delete» at the copy.' => 'Jedes markierte Etikett wird noch einmal als «… (Kopie)» gespeichert, in derselben Kategorie, mit Layout, Größe und Rollen. Rückweg über «Löschen» an der Kopie.',
         'The marked labels are deleted and disappear from the rolls that allow them. Labels still used stay and are named with what uses them.' => 'Die markierten Etiketten werden gelöscht und verschwinden aus den Rollen, die sie erlauben. Noch verwendete Etiketten bleiben und werden mit ihrer Verwendung genannt.',
+        'Nothing selected.' => 'Nichts ausgewählt.',
     ],
 ];
