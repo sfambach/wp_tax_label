@@ -140,7 +140,7 @@ final class PrintersPage
         ]]);
 
         // Design-Crawl 09.12. (D-1665): the page kind «Einstellungen».
-        return Screen::settings(__('Print – General', 'taxmod-label'), '', '', (isset($_GET['vorschau']) ? '<div class="notice notice-success inline"><p>' . esc_html__('Saved.', 'taxmod-label') . '</p></div>' : '')
+        return Screen::settings(__('Print – General', 'taxmod-label'), '', '', (isset($_GET['vorschau']) ? '<div class="notice notice-success"><p>' . esc_html__('Saved.', 'taxmod-label') . '</p></div>' : '')
             . self::form('preview', $rows, __('Save', 'taxmod-label')), (string) TAXMOD_LABEL_VERSION, __('Logistics', 'taxmod-label'));
     }
 
@@ -188,7 +188,7 @@ final class PrintersPage
         // Design-Crawl 09.12. (D-1665): the page kind «Liste» — the printers, then the fixed formats with their test print.
         return Screen::list(__('Printer', 'taxmod-label'), [[
             'notice' => (isset($_GET['gewechselt']) ? self::rollChanged() : '')
-                . (isset($_GET['testdruck']) ? '<div class="notice notice-success inline"><p>' . esc_html(sprintf(/* translators: %d: job number */ __('Test print is waiting as job %d for the print service.', 'taxmod-label'), absint($_GET['testdruck']))) . '</p></div>' : ''),
+                . (isset($_GET['testdruck']) ? '<div class="notice notice-success"><p>' . esc_html(sprintf(/* translators: %d: job number */ __('Test print is waiting as job %d for the print service.', 'taxmod-label'), absint($_GET['testdruck']))) . '</p></div>' : ''),
             'kinds'  => __('Printer', 'taxmod-label'),
             'count'  => count($printers),
             'bar'    => $help . Bar::list(''),
@@ -368,7 +368,7 @@ final class PrintersPage
 
     private static function rollChanged(): string
     {
-        return '<div class="notice notice-success inline"><p>' . esc_html__('Roll changed: the printer now prints the labels of the new roll.', 'taxmod-label') . '</p></div>';
+        return '<div class="notice notice-success"><p>' . esc_html__('Roll changed: the printer now prints the labels of the new roll.', 'taxmod-label') . '</p></div>';
     }
 
     /**
