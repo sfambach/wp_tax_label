@@ -36,7 +36,7 @@ final class PostageStore
 
     private const FOLDER = 'taxmod-postage';
 
-    private const INDEX = 'taxmod_postage_index';
+    public const INDEX = 'taxmod_postage_index';
 
     public static function boot(): void
     {

@@ -27,7 +27,7 @@ use TaxmodLabel\WordPress\Admin\WorkplacesPage;
  */
 final class Plugin
 {
-    public const VERSION = '0.0.82';
+    public const VERSION = '0.0.83';
 
     /**
      * The oldest modeller this release stands on (U3, W1-07): the gate asks it and the notice names it, so the two cannot drift.
@@ -75,6 +75,9 @@ final class Plugin
         add_action('wp_abilities_api_init', static fn () => (new LabelAbilities())->register());
         add_action('rest_api_init', static fn () => (new EditorRoutes())->register());
         add_filter('taxmod_logistics_pages', self::pages(...));
+        // Load time 22.12.: the index of stored postage labels is process state, never a field of the model; named here, a postage
+        // print keeps the modeller's kept snapshots (taxmod_quiet_options, wp-taxonomy-modeler#919; an older modeller asks no filter).
+        add_filter('taxmod_quiet_options', static fn (mixed $names): array => [...(is_array($names) ? $names : []), PostageStore::INDEX]);
         add_filter('taxmod_claimed_fields', [PrintersPage::class, 'claimedFields'], 10, 3);
         add_filter(LabelService::CATALOG_FILTER, LabelService::answerCatalog(...));
         add_filter(LabelService::WORKPLACE_PLACES_FILTER, LabelService::answerWorkplacePlaces(...));
