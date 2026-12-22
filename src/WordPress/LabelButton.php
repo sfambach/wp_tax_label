@@ -777,6 +777,8 @@ final class LabelButton
             'action'       => self::ACTION,
             'statusAction' => self::STATUS_ACTION,
             'nonceField'   => self::NONCE,
+            // Stefan 22.12.: the form's one-time mark (D-1434) a print in the background uses up — cleared after it, never in the preview.
+            'onceField'    => \Taxmod\WordPress\Admin\OnceMark::FIELD,
             'ajaxUrl'      => admin_url('admin-ajax.php'),
             'failed'       => __('The label could not be printed.', 'taxmod-label'),
             'drawing'      => __('Drawing …', 'taxmod-label'),
