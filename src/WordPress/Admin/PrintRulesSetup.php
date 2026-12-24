@@ -42,7 +42,7 @@ final class PrintRulesSetup
         return RulesPage::url($s->hasNode('label_rule') ? $s->node('label_rule') : 0, $rule > 0 ? ['satz' => $rule] : []);
     }
 
-    /** @return array<int, array{position: int, roots: array<int, list<int>>, hint: string, one: string, secondary: list<int>}> */
+    /** @return array<int, array{position: int, roots: array<int, list<int>>, hint: string, one: string, secondary: list<int>, field_values: list<int>}> */
     private static function printType(): array
     {
         $s = (new LabelService())->structure();
@@ -68,6 +68,8 @@ final class PrintRulesSetup
             'one'      => __('Print rule', 'taxmod-label'),
             // Live-Check 7 (21.11.2026): label and count read from a field give way first where the list is narrow.
             'secondary' => array_values(array_map(static fn (string $key): int => $s->field($key), array_filter(['rule_label_from', 'rule_copies_from'], static fn (string $key): bool => $s->hasField($key)))),
+            // B15 (2.0): their value is a field; the modeller's list shows it by name (older modellers ignore the key).
+            'field_values' => array_values(array_map(static fn (string $key): int => $s->field($key), array_filter(['rule_label_from', 'rule_copies_from'], static fn (string $key): bool => $s->hasField($key)))),
         ]];
     }
 }
