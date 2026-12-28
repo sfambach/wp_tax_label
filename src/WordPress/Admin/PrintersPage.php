@@ -139,7 +139,7 @@ final class PrintersPage
             'hint'    => __('Show the label preview in the print dialog', 'taxmod-label'),
         ]]);
 
-        // Design-Crawl 09.12. (D-1665): the page kind «Einstellungen».
+        // Design-Crawl 09.12. (D-1665): the page kind «Einstellungen». G32: a real settings page.
         return Screen::settings(__('Print – General', 'taxmod-label'), '', '', (isset($_GET['vorschau']) ? '<div class="notice notice-success"><p>' . esc_html__('Saved.', 'taxmod-label') . '</p></div>' : '')
             . self::form('preview', $rows, __('Save', 'taxmod-label')), (string) TAXMOD_LABEL_VERSION, __('Logistics', 'taxmod-label'));
     }
@@ -149,7 +149,7 @@ final class PrintersPage
         $service = new LabelService();
         $s       = $service->structure();
         if (! $s->hasNode('label_printer') || ! $s->hasNode('label_roll')) {
-            return Screen::settings(__('Printer', 'taxmod-label'), '', '', '<p class="description">' . esc_html__('The model knows no printers and rolls yet.', 'taxmod-label') . '</p>', (string) TAXMOD_LABEL_VERSION, __('Logistics', 'taxmod-label'));
+            return Screen::list(__('Printer', 'taxmod-label'), [['html' => '<p class="description">' . esc_html__('The model knows no printers and rolls yet.', 'taxmod-label') . '</p>']], '', (string) TAXMOD_LABEL_VERSION, __('Logistics', 'taxmod-label'));
         }
         $catalog  = $service->catalog();
         $active   = $catalog->printerList();

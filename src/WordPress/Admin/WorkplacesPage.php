@@ -60,7 +60,7 @@ final class WorkplacesPage
     {
         $service = new LabelService();
         if ($service->workplaces() === null) {
-            return Screen::settings(__('Workplaces', 'taxmod-label'), '', '', '<p>' . esc_html__('The model has no «Workplaces» node yet.', 'taxmod-label') . '</p>', (string) TAXMOD_LABEL_VERSION, __('Logistics', 'taxmod-label'));
+            return Screen::list(__('Workplaces', 'taxmod-label'), [['html' => '<p>' . esc_html__('The model has no «Workplaces» node yet.', 'taxmod-label') . '</p>']], '', (string) TAXMOD_LABEL_VERSION, __('Logistics', 'taxmod-label'));
         }
         $places   = $service->workplaceNames();
         $printers = $service->names('label_printer');
