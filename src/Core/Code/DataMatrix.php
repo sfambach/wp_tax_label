@@ -2,6 +2,8 @@
 
 namespace TaxmodLabel\Core\Code;
 
+use Taxmod\Core\Code\Matrix;
+use Taxmod\Core\Code\ReedSolomon;
 use InvalidArgumentException;
 
 /**

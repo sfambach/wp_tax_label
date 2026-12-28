@@ -7,7 +7,7 @@ use TaxmodLabel\Core\Code\Code128;
 use TaxmodLabel\Core\Code\Code39;
 use TaxmodLabel\Core\Code\DataMatrix;
 use TaxmodLabel\Core\Code\Ean13;
-use TaxmodLabel\Core\Code\QrCode;
+use Taxmod\Core\Code\QrCode;
 
 /**
  * The codes as their standards write them; that they scan is shown by scripts/dev/scan-check.py with a real decoder.

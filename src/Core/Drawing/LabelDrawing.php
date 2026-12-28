@@ -7,8 +7,9 @@ use TaxmodLabel\Core\Code\Code128;
 use TaxmodLabel\Core\Code\Code39;
 use TaxmodLabel\Core\Code\DataMatrix;
 use TaxmodLabel\Core\Code\Ean13;
-use TaxmodLabel\Core\Code\Matrix;
-use TaxmodLabel\Core\Code\QrCode;
+// The QR code and the matrix shape live in the Modeller since #1015 (one encoder for labels and the record head).
+use Taxmod\Core\Code\Matrix;
+use Taxmod\Core\Code\QrCode;
 use TaxmodLabel\Core\LabelElement;
 use TaxmodLabel\Core\LabelLayout;
 use TaxmodLabel\Core\Pdf\PdfDocument;
