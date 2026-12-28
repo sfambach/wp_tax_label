@@ -81,7 +81,7 @@ final class LabelsPage
         $abilities = new LabelAbilities();
         $service   = new LabelService();
         if (! $service->structure()->hasNode('label_template')) {
-            return Screen::settings(__('Labels', 'taxmod-label'), '', '', '<p class="description">' . esc_html__('The model knows no labels yet.', 'taxmod-label') . '</p>', (string) TAXMOD_LABEL_VERSION, __('Logistics', 'taxmod-label'));
+            return Screen::list(__('Labels', 'taxmod-label'), [['html' => '<p class="description">' . esc_html__('The model knows no labels yet.', 'taxmod-label') . '</p>']], '', (string) TAXMOD_LABEL_VERSION, __('Logistics', 'taxmod-label'));
         }
         $labels = $abilities->labels($service, true);
         $open   = absint($_GET['etikett'] ?? 0);
