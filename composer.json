@@ -1,6 +1,6 @@
 {
     "name": "sfambach/wp-tax-label",
-    "description": "Taxmod Label \u2014 label editor, layout and renderer for the Taxonomy Modeller.",
+    "description": "Taxmod Label — label editor, layout and renderer for the Taxonomy Modeller.",
     "type": "wordpress-plugin",
     "license": "GPL-2.0-or-later",
     "require": {
@@ -23,22 +23,16 @@
     },
     "config": {
         "optimize-autoloader": true,
-        "sort-packages": true,
-        "autoloader-suffix": "wp_tax_label"
+        "sort-packages": true
     },
     "scripts": {
         "test": "phpunit"
     },
     "repositories": [
         {
-            "type": "path",
-            "url": "/home/user/wp-taxonomy-modeler",
-            "options": {
-                "symlink": true,
-                "versions": {
-                    "sfambach/wp-taxonomy-modeler": "dev-main"
-                }
-            }
+            "type": "vcs",
+            "url": "https://github.com/sfambach/wp-taxonomy-modeler",
+            "no-api": true
         }
     ]
 }
