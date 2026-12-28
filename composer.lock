@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "25afeca89d8e4e8dc5f395e743d532f2",
+    "content-hash": "71671cd24863d1c26d4e49583ed892ad",
     "packages": [],
     "packages-dev": [
         {
@@ -1662,16 +1662,10 @@
         {
             "name": "sfambach/wp-taxonomy-modeler",
             "version": "dev-main",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/sfambach/wp-taxonomy-modeler.git",
-                "reference": "f666062b5903814eb91fcdb760a689d4446f058f"
-            },
             "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/sfambach/wp-taxonomy-modeler/zipball/f666062b5903814eb91fcdb760a689d4446f058f",
-                "reference": "f666062b5903814eb91fcdb760a689d4446f058f",
-                "shasum": ""
+                "type": "path",
+                "url": "/home/user/wp-taxonomy-modeler",
+                "reference": "9a27e26787a0edf74acd877f716cde78b9fcaf3f"
             },
             "require": {
                 "php": ">=8.2",
@@ -1680,7 +1674,6 @@
             "require-dev": {
                 "phpunit/phpunit": "^10"
             },
-            "default-branch": true,
             "type": "wordpress-plugin",
             "autoload": {
                 "psr-4": {
@@ -1705,11 +1698,10 @@
                 "GPL-2.0-or-later"
             ],
             "description": "Taxonomy Modeller — build data models as a tree of nodes and relations.",
-            "support": {
-                "source": "https://github.com/sfambach/wp-taxonomy-modeler/tree/main",
-                "issues": "https://github.com/sfambach/wp-taxonomy-modeler/issues"
-            },
-            "time": "2026-12-02T22:41:00+00:00"
+            "transport-options": {
+                "symlink": true,
+                "relative": false
+            }
         },
         {
             "name": "theseer/tokenizer",

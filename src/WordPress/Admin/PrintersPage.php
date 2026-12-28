@@ -139,7 +139,7 @@ final class PrintersPage
             'hint'    => __('Show the label preview in the print dialog', 'taxmod-label'),
         ]]);
 
-        // Design-Crawl 09.12. (D-1665): the page kind «Einstellungen». G30: a real settings page.
+        // Design-Crawl 09.12. (D-1665): the page kind «Einstellungen». G32: a real settings page.
         return Screen::settings(__('Print – General', 'taxmod-label'), '', '', (isset($_GET['vorschau']) ? '<div class="notice notice-success"><p>' . esc_html__('Saved.', 'taxmod-label') . '</p></div>' : '')
             . self::form('preview', $rows, __('Save', 'taxmod-label')), (string) TAXMOD_LABEL_VERSION, __('Logistics', 'taxmod-label'));
     }
