@@ -1665,12 +1665,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/sfambach/wp-taxonomy-modeler.git",
-                "reference": "f666062b5903814eb91fcdb760a689d4446f058f"
+                "reference": "8f877dde465c93b005188f99afbab6867dc28fd5"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/sfambach/wp-taxonomy-modeler/zipball/f666062b5903814eb91fcdb760a689d4446f058f",
-                "reference": "f666062b5903814eb91fcdb760a689d4446f058f",
+                "url": "https://api.github.com/repos/sfambach/wp-taxonomy-modeler/zipball/8f877dde465c93b005188f99afbab6867dc28fd5",
+                "reference": "8f877dde465c93b005188f99afbab6867dc28fd5",
                 "shasum": ""
             },
             "require": {
