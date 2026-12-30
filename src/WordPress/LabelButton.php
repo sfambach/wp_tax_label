@@ -175,7 +175,91 @@ final class LabelButton
             return '';
         }
 
-        return self::inside($prefix, new LabelContent($prefix . '-' . $id, $title, $subtitle), $copies, $template);
+        $label  = new LabelContent($prefix . '-' . $id, $title, $subtitle);
+        $inside = self::inside($prefix, $label, $copies, $template);
+
+        return self::withPreview($inside, $label);
+    }
+
+    /**
+     * Stefan 30.12. «Druck braucht relativ lang, bis das Vorschaufenster angezeigt wird»: a dialog whose inside is asked when it
+     * opens brings its preview along — drawn here from the fields the inside holds, as the dialog would post them (the same path as
+     * {@see self::handle()}, D-1161), so the dialog does not ask a second time. The fields drawn from go with it; label-dialog.js
+     * uses the PDF only while the form still holds them, else it asks as before. Nothing is added where it cannot be drawn.
+     */
+    private static function withPreview(string $inside, LabelContent $label): string
+    {
+        if (! self::previewShown() || ! str_contains($inside, 'data-taxmod-label-preview>')) {
+            return $inside;
+        }
+        $fields = self::fieldsOf($inside);
+        $query  = implode('&', array_map(static fn (array $f): string => rawurlencode($f[0]) . '=' . rawurlencode($f[1]), $fields));
+        parse_str($query, $post);
+        $post += ['code' => $label->code, 'title' => $label->title, 'subtitle' => $label->subtitle];
+        try {
+            $drawn = self::chosen($post);
+            $one   = [['label' => $drawn['label'], 'copies' => 1] + ($drawn['filled'] !== null ? ['filled' => $drawn['filled']] : ['format' => $drawn['format']])];
+            $pdf   = (string) (LabelRender::run($one, LabelRender::TO_PDF, $drawn['filled'] !== null)['pdf'] ?? '');
+        } catch (\Throwable) {
+            return $inside;
+        }
+        if ($pdf === '') {
+            return $inside;
+        }
+        $mark = 'data-taxmod-label-preview>';
+
+        return substr_replace($inside, 'data-taxmod-label-preview data-taxmod-label-preview-pdf="' . esc_attr(base64_encode($pdf)) . '" data-taxmod-label-preview-of="'
+            . esc_attr((string) wp_json_encode(array_values(array_filter($fields, static fn (array $f): bool => $f[0] !== 'copies')))) . '">', (int) strpos($inside, $mark), strlen($mark));
+    }
+
+    /**
+     * The fields a form made of this markup posts, in order, as [name, value] — inputs (checkboxes only when checked), selects
+     * with their chosen option (else the first one that can be chosen) and textareas.
+     *
+     * @return list<array{0: string, 1: string}>
+     */
+    private static function fieldsOf(string $html): array
+    {
+        $doc = new \DOMDocument();
+        $old = libxml_use_internal_errors(true);
+        $doc->loadHTML('<?xml encoding="utf-8"?><div>' . $html . '</div>', LIBXML_NOERROR | LIBXML_NOWARNING);
+        libxml_clear_errors();
+        libxml_use_internal_errors($old);
+        $out = [];
+        foreach ((new \DOMXPath($doc))->query('//input[@name] | //select[@name] | //textarea[@name]') ?: [] as $el) {
+            if (! $el instanceof \DOMElement || $el->hasAttribute('disabled')) {
+                continue;
+            }
+            $name = $el->getAttribute('name');
+            if ($el->tagName === 'select') {
+                $pick = null;
+                foreach ($el->getElementsByTagName('option') as $o) {
+                    if ($o->hasAttribute('disabled')) {
+                        continue;
+                    }
+                    $pick ??= $o;
+                    if ($o->hasAttribute('selected')) {
+                        $pick = $o;
+                        break;
+                    }
+                }
+                if ($pick !== null) {
+                    $out[] = [$name, $pick->hasAttribute('value') ? $pick->getAttribute('value') : $pick->textContent];
+                }
+                continue;
+            }
+            if ($el->tagName === 'textarea') {
+                $out[] = [$name, $el->textContent];
+                continue;
+            }
+            $type = strtolower($el->getAttribute('type') ?: 'text');
+            if (in_array($type, ['button', 'submit', 'reset', 'image', 'file'], true) || (in_array($type, ['checkbox', 'radio'], true) && ! $el->hasAttribute('checked'))) {
+                continue;
+            }
+            $out[] = [$name, in_array($type, ['checkbox', 'radio'], true) && ! $el->hasAttribute('value') ? 'on' : $el->getAttribute('value')];
+        }
+
+        return $out;
     }
 
     /** admin-post: capability, nonce, validate, then queue for the service or hand out the PDF. */
@@ -199,6 +283,46 @@ final class LabelButton
         }
         $copies = self::copies($typed);
 
+        try {
+            $drawn = self::chosen($post);
+        } catch (\InvalidArgumentException $e) {
+            self::fail(esc_html($e->getMessage()), $e->getCode() > 0 ? $e->getCode() : 400, $post);
+        }
+        $label = $drawn['label'];
+        if ($drawn['filled'] !== null) {
+            $filled = $drawn['filled'];
+            if (($post['how'] ?? '') === 'service' && self::serviceIsSetUp()) {
+                $id = self::queue($filled, $label, $copies, $post);
+                self::answerQueued($post, $id);
+                wp_safe_redirect(add_query_arg('taxmod_label_job', $id, wp_get_referer() ?: admin_url('admin.php')));
+                exit;
+            }
+            $one = [['label' => $label, 'copies' => $copies, 'filled' => $filled]];
+            self::sendPdf(self::drawn(static fn (): string => LabelRender::run($one, LabelRender::TO_PDF, ! empty($post['preview']))['pdf'] ?? '', $post), $label->code);
+        }
+        $format = $drawn['format'];
+        $one = [['label' => $label, 'copies' => $copies, 'format' => $format]];
+        if (($post['how'] ?? '') === 'service' && self::serviceIsSetUp()) {
+            $id = (int) self::drawn(static fn (): string => (string) (LabelRender::run($one, LabelRender::TO_SERVICE)['jobs'][0] ?? 0), $post);
+            self::answerQueued($post, $id);
+            wp_safe_redirect(add_query_arg('taxmod_label_job', $id, wp_get_referer() ?: admin_url('admin.php')));
+            exit;
+        }
+
+        self::sendPdf(self::drawn(static fn (): string => LabelRender::run($one, LabelRender::TO_PDF)['pdf'] ?? '', $post), $label->code);
+    }
+
+    /**
+     * What a dialog's post asks to draw — the label of its template filled (D-1153, D-1192, D-1199, D-1494), or a fixed format with
+     * its code and title. Shared by printing and by the preview drawn with a dialog's inside ({@see self::insideOf()}).
+     *
+     * @param array<string, mixed> $post
+     * @return array{label: LabelContent, filled: FilledLabel|null, format: LabelFormat|null}
+     * @throws \InvalidArgumentException the words to refuse it with (code 400)
+     */
+    private static function chosen(array $post): array
+    {
+        $refuse = static fn (string $why): \InvalidArgumentException => new \InvalidArgumentException($why, 400);
         // D-1192: the label and the printer chosen in the dialog; a printer whose roll does not allow the label is refused.
         if (isset($post['choice'])) {
             $choice   = absint($post['choice']);
@@ -208,13 +332,13 @@ final class LabelButton
             $document = $posted === null ? self::documentOf($catalog, $choice, $post) : json_decode((string) $posted, true);
             $printer  = (string) ($post['printer'] ?? '');
             if (! is_array($document)) {
-                self::fail(esc_html__('Unknown label.', 'taxmod-label'), 400, $post ?? []);
+                throw $refuse(__('Unknown label.', 'taxmod-label'));
             }
             if ($printer !== '') {
                 $raw = $posted === null ? self::printerOf($catalog, absint($printer), $choice)
                     : json_decode((string) (((array) ($post['printers'] ?? []))[absint($printer)] ?? ''), true);
                 if (! is_array($raw) || ! in_array($choice, array_map('intval', (array) ($raw['allows'] ?? [])), true)) {
-                    self::fail(esc_html__('This printer has no roll for this label.', 'taxmod-label'), 400, $post ?? []);
+                    throw $refuse(__('This printer has no roll for this label.', 'taxmod-label'));
                 }
                 $document['printer'] = $raw;
             }
@@ -236,41 +360,23 @@ final class LabelButton
 
         // D-1153: a label from a template brings its own size and layout.
         if (is_string($post['document'] ?? null) && $post['document'] !== '') {
-            try {
-                $filled = FilledLabel::fromJson($post['document']);
-            } catch (\InvalidArgumentException $e) {
-                self::fail(esc_html($e->getMessage()), 400, $post ?? []);
-            }
-            $label = LabelPrint::labelFrom($filled->values);
+            $filled = FilledLabel::fromJson($post['document']);
+            $label  = LabelPrint::labelFrom($filled->values);
             if ($label === null) {
-                self::fail(esc_html__('A label needs a known format, a code like O-123 and a title.', 'taxmod-label'), 400, $post ?? []);
+                throw $refuse(__('A label needs a known format, a code like O-123 and a title.', 'taxmod-label'));
             }
-            if (($post['how'] ?? '') === 'service' && self::serviceIsSetUp()) {
-                $id = self::queue($filled, $label, $copies, $post);
-                self::answerQueued($post, $id);
-                wp_safe_redirect(add_query_arg('taxmod_label_job', $id, wp_get_referer() ?: admin_url('admin.php')));
-                exit;
-            }
-            $one = [['label' => $label, 'copies' => $copies, 'filled' => $filled]];
-            self::sendPdf(self::drawn(static fn (): string => LabelRender::run($one, LabelRender::TO_PDF, ! empty($post['preview']))['pdf'] ?? '', $post), $label->code);
+
+            return ['label' => $label, 'filled' => $filled, 'format' => null];
         }
 
         $formats = LabelFormat::shipped();
-        $format = $formats[sanitize_key((string) ($post['format'] ?? ''))] ?? null;
-        $label = LabelPrint::labelFrom($post);
+        $format  = $formats[sanitize_key((string) ($post['format'] ?? ''))] ?? null;
+        $label   = LabelPrint::labelFrom($post);
         if ($format === null || $label === null) {
-            self::fail(esc_html__('A label needs a known format, a code like O-123 and a title.', 'taxmod-label'), 400, $post ?? []);
+            throw $refuse(__('A label needs a known format, a code like O-123 and a title.', 'taxmod-label'));
         }
 
-        $one = [['label' => $label, 'copies' => $copies, 'format' => $format]];
-        if (($post['how'] ?? '') === 'service' && self::serviceIsSetUp()) {
-            $id = (int) self::drawn(static fn (): string => (string) (LabelRender::run($one, LabelRender::TO_SERVICE)['jobs'][0] ?? 0), $post);
-            self::answerQueued($post, $id);
-            wp_safe_redirect(add_query_arg('taxmod_label_job', $id, wp_get_referer() ?: admin_url('admin.php')));
-            exit;
-        }
-
-        self::sendPdf(self::drawn(static fn (): string => LabelRender::run($one, LabelRender::TO_PDF)['pdf'] ?? '', $post), $label->code);
+        return ['label' => $label, 'filled' => null, 'format' => $format];
     }
 
     /**
