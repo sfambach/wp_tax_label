@@ -99,7 +99,7 @@ final class PostagePrint
     private static function printers(): array
     {
         try {
-            return (new LabelService())->dialogCatalog()->printerList();
+            return LabelService::shared()->dialogCatalog()->printerList();
         } catch (DomainError) {
             return [];
         }

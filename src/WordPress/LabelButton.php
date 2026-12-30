@@ -314,7 +314,7 @@ final class LabelButton
             return $template;
         }
         try {
-            $catalog = (new LabelService())->dialogCatalog();
+            $catalog = LabelService::shared()->dialogCatalog();
         } catch (LabelError) {
             return [];
         }
@@ -446,7 +446,7 @@ final class LabelButton
     private static function catalog(): ?LabelCatalog
     {
         try {
-            return self::$catalog ??= (new LabelService())->dialogCatalog();
+            return self::$catalog ??= LabelService::shared()->dialogCatalog();
         } catch (LabelError) {
             return null;
         }
@@ -823,7 +823,7 @@ final class LabelButton
      */
     public static function recordValues(int $record, array $fields): array
     {
-        return (new LabelService())->recordValues($record, $fields);
+        return LabelService::shared()->recordValues($record, $fields);
     }
 
     /** 1 … {@see self::MAX_COPIES}: what a module asked for or a person typed, held to what a printer run can mean. */
