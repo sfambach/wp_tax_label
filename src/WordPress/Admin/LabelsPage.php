@@ -23,6 +23,7 @@ use TaxmodLabel\WordPress\Plugin;
  *   L -->|Neu| E
  *   E -->|REST preview / save| A["LabelAbilities"]
  *   L -->|Löschen: admin-post| R["LabelService::remove"]
+ *   L -->|Mehrfach Kopieren / Löschen: admin-post| R
  * ```
  *
  * @see docs/konzept.md §5
@@ -32,6 +33,13 @@ final class LabelsPage
     public const SLUG = 'taxmod-label-labels';
 
     public const ACTION = 'taxmod_label_labels';
+
+    /** Matrix 1.0 no. 10: the row's «Copy» and «Delete» as bulk choices; the bar posts to {@see self::ACTION} as «bulk». */
+    public const BULK_COPY = 'copy';
+
+    public const BULK_REMOVE = 'remove';
+
+    private const FORM = 'taxmod-label-bulk';
 
     public static function boot(): void
     {
@@ -64,6 +72,16 @@ final class LabelsPage
             ListPage::fail(__('No permission.', 'taxmod-label'), self::url());
         }
         ListPage::nonce(self::ACTION);
+        $bulk = sanitize_key(wp_unslash((string) ($_POST['bulk'] ?? '')));
+        if ($bulk !== '') {
+            ListPage::act(static function () use ($bulk): string {
+                if (! ListPage::mayAct(self::bulkChoices(), $bulk)) {
+                    throw new \InvalidArgumentException(__('Unknown action.', 'taxmod-label'));
+                }
+
+                return self::bulk($bulk, array_values(array_unique(array_filter(array_map('absint', (array) ($_POST['selected'] ?? []))))));
+            }, self::url());
+        }
         $doing = sanitize_key(wp_unslash((string) ($_POST['do'] ?? '')));
         $id    = absint($_POST['id'] ?? 0);
         ListPage::act(static function () use ($doing, $id): string {
@@ -74,6 +92,63 @@ final class LabelsPage
 
             return self::url(['entfernt' => rawurlencode((string) $answer['label']['name'])]);
         }, self::url());
+    }
+
+    /**
+     * The bar's choices, each with what happens (D-1693 (3)): the bar's own dialog asks before either runs, never the browser.
+     *
+     * @return array<string, array{0: string, 1: string, 2: string}>
+     */
+    private static function bulkChoices(): array
+    {
+        $right = \Taxmod\WordPress\Rights::CONFIGURE;
+
+        return [
+            self::BULK_COPY   => [__('Copy', 'taxmod-label'), $right, __('Each marked label is saved once more as «… (copy)», in the same category, with its layout, size and rolls. Back via «Delete» at the copy.', 'taxmod-label')],
+            self::BULK_REMOVE => [__('Delete', 'taxmod-label'), $right, __('The marked labels are deleted and disappear from the rolls that allow them. Labels still used stay and are named with what uses them.', 'taxmod-label')],
+        ];
+    }
+
+    /**
+     * Matrix 1.0 no. 10: the ticked labels, each the way its row does it — a copy as the editor saves it, a delete through the
+     * same ability as the row's dialog, which keeps a label still in use. What cannot go is named with its reason.
+     *
+     * @param list<int> $ids
+     */
+    private static function bulk(string $bulk, array $ids): string
+    {
+        if ($ids === []) {
+            throw new \InvalidArgumentException(__('Nothing selected.', 'taxmod-label'));
+        }
+        $abilities = new LabelAbilities();
+        $labels    = $abilities->labels(new LabelService(), true);
+        $done      = [];
+        $refused   = [];
+        foreach ($ids as $id) {
+            $label = $labels[$id] ?? null;
+            $name  = $label === null ? '#' . $id : ((string) $label['name'] ?: '#' . $id);
+            try {
+                if ($label === null) {
+                    throw \TaxmodLabel\Core\LabelError::notALabel('#' . $id);
+                }
+                if ($bulk === self::BULK_COPY) {
+                    $copy   = (string) $label['name'] === '' ? '' : sprintf(/* translators: %s: the name of the original */ __('%s (copy)', 'taxmod-label'), $label['name']);
+                    $answer = $abilities->save(\TaxmodLabel\Core\LabelCopy::input($label, $copy));
+                    $done[] = (string) $answer['id'];
+                } else {
+                    $abilities->remove(['id' => $id]);
+                    $done[] = $name;
+                }
+            } catch (\TaxmodLabel\Core\LabelError $error) {
+                $refused[] = sprintf('«%s»: %s', $name, \TaxmodLabel\WordPress\ProblemWords::ofError($error));
+            } catch (\TaxmodLabel\Core\LabelProblems $problems) {
+                $first     = \TaxmodLabel\WordPress\ProblemWords::list($problems->problems)[0]['text'] ?? $problems->getMessage();
+                $refused[] = sprintf('«%s»: %s', $name, $first);
+            }
+        }
+        $back = $bulk === self::BULK_COPY ? ['kopiert' => implode(',', $done)] : ['entfernt' => rawurlencode(implode(', ', $done))];
+
+        return self::url(array_filter($back + ['nicht' => rawurlencode(implode(' · ', $refused)), 'was' => $bulk]));
     }
 
     public function render(): string
@@ -113,7 +188,8 @@ final class LabelsPage
         foreach ($labels as $id => $label) {
             $link  = self::url(['etikett' => $id]);
             $used  = $users[$id] ?? [];
-            $body .= '<tr><th scope="row" class="check-column"></th>'
+            // Matrix 1.0 no. 10: each row's tick joins the bar's bulk form.
+            $body .= '<tr><th scope="row" class="check-column"><input type="checkbox" name="selected[]" value="' . esc_attr((string) $id) . '" form="' . esc_attr(self::FORM) . '" aria-label="' . esc_attr__('Select', 'taxmod-label') . '"></th>'
                 . '<td>' . esc_html($label['category'] === '' ? '—' : $label['category']) . '</td>'
                 . '<td><a href="' . esc_url($link) . '"><strong>' . esc_html($label['name'] ?: '#' . $id) . '</strong></a>'
                 . ($label['complete'] ? '' : ' <span class="description">' . esc_html__('(incomplete)', 'taxmod-label') . '</span>') . '</td>'
@@ -141,10 +217,10 @@ final class LabelsPage
 
         // Design-Crawl 09.12. (D-1665): the page kind «Liste» — frame, head with count, one bar, one table.
         return Screen::list(__('Labels', 'taxmod-label'), [[
-            'notice' => $this->notice(),
+            'notice' => $this->notice($labels),
             'kinds'  => __('Labels', 'taxmod-label'),
             'count'  => count($labels),
-            'bar'    => Bar::list(sprintf(/* translators: %d: number of labels */ _n('%d label', '%d labels', count($labels), 'taxmod-label'), count($labels)), $create),
+            'bar'    => Bar::bulk(self::FORM, self::ACTION, self::bulkChoices(), sprintf(/* translators: %d: number of labels */ _n('%d label', '%d labels', count($labels), 'taxmod-label'), count($labels)), $create, false, route: self::ACTION),
             'table'  => Table::list([[__('Category', 'taxmod-label'), '14em'], [__('Label', 'taxmod-label'), ''], [__('Size', 'taxmod-label'), '14em'], [__('Used by', 'taxmod-label'), '']], $body),
         ]], '', (string) TAXMOD_LABEL_VERSION, __('Logistics', 'taxmod-label'));
     }
@@ -184,11 +260,31 @@ final class LabelsPage
             . '<noscript><p>' . esc_html__('The editor needs JavaScript.', 'taxmod-label') . '</p></noscript></div>');
     }
 
-    private function notice(): string
+    /**
+     * What the last act did: the deleted labels by name, the copies linked, and what a bulk action left standing, each with its
+     * reason (no silent refusal).
+     *
+     * @param array<int, array<string, mixed>> $labels
+     */
+    private function notice(array $labels): string
     {
-        $removed = sanitize_text_field(wp_unslash((string) ($_GET['entfernt'] ?? '')));
+        $removed = rawurldecode(sanitize_text_field(wp_unslash((string) ($_GET['entfernt'] ?? ''))));
+        $refused = rawurldecode(sanitize_text_field(wp_unslash((string) ($_GET['nicht'] ?? ''))));
+        $copies  = array_values(array_filter(array_map('absint', explode(',', sanitize_text_field(wp_unslash((string) ($_GET['kopiert'] ?? '')))))));
+        $html    = '';
+        if ($removed !== '') {
+            $html .= '<div class="notice notice-success"><p>' . esc_html(sprintf(/* translators: %s: label name(s) */ __('«%s» deleted.', 'taxmod-label'), $removed)) . '</p></div>';
+        }
+        if ($copies !== []) {
+            $links = array_map(static fn (int $id): string => '<a href="' . esc_url(self::url(['etikett' => $id])) . '">' . esc_html((string) ($labels[$id]['name'] ?? '#' . $id)) . '</a>', $copies);
+            $html .= '<div class="notice notice-success"><p>' . esc_html__('Copied:', 'taxmod-label') . ' ' . implode(', ', $links) . '</p></div>';
+        }
+        if ($refused !== '') {
+            $words = sanitize_key((string) ($_GET['was'] ?? '')) === self::BULK_COPY ? __('Not copied:', 'taxmod-label') : __('Not deleted:', 'taxmod-label');
+            $html .= '<div class="notice notice-warning"><p>' . esc_html($words . ' ' . $refused) . '</p></div>';
+        }
 
-        return $removed === '' ? '' : '<div class="notice notice-success"><p>' . esc_html(sprintf(/* translators: %s: label name */ __('«%s» deleted.', 'taxmod-label'), rawurldecode($removed))) . '</p></div>';
+        return $html;
     }
 
     /** Design-Crawl 09.12. (D-1665): one label as the page kind «Satz» — the frame, its head and the way back to the list. */
