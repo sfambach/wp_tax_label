@@ -3,7 +3,8 @@
  *
  * - «Print» sends the form in the background, closes the dialog and hands the answer to the page's message place as the event
  *   `taxmod:message` ({text, ok}); a page without one (nobody cancels the event) shows the shared `taxmod-toast`.
- * - The preview (D-1207) fetches the dialog's own PDF (one copy) into its frame, on opening and on each change.
+ * - The preview (D-1207) fetches the dialog's own PDF (one copy) into its frame, on opening and on each change; already when the
+ *   pointer rests on the printer button, and once per set of choices (a dialog opened again shows the PDF it has).
  * - A printer whose loaded roll does not allow the chosen label cannot be picked.
  * - The form's one-time mark (D-1434, `_taxmod_once`, put in by the modeller's live.js) is used up by a print sent in the
  *   background; the dialog then clears it, so the next print from the same page carries a fresh one. The preview never sends it.
@@ -119,33 +120,74 @@
 		send( f, b, data, true );
 	}, true );
 
-	var timers = new WeakMap();
+	var timers = new WeakMap(), drawn = new WeakMap();
 
-	function show( f ) {
-		var box = f && f.querySelector( '[data-taxmod-label-preview]' );
-		if ( ! box || ! window.fetch || ! window.FormData ) {
-			return;
-		}
-		var frame = box.querySelector( 'iframe' ), note = box.querySelector( '[data-taxmod-label-preview-note]' ), data = new FormData( f );
+	// Stefan 30.12. «Druck braucht relativ lang, bis das Vorschaufenster angezeigt wird»: the same dialog with the same choices is
+	// drawn once — a second opening shows the PDF it already has — and an answer still on its way is waited for, not asked again.
+	function keyOf( data ) {
+		var parts = [];
+		data.forEach( function ( v, k ) {
+			if ( typeof v === 'string' ) {
+				parts.push( k + '=' + v );
+			}
+		} );
+		return parts.join( '&' );
+	}
+
+	function draw( f ) {
+		var data = new FormData( f );
 		data.set( 'how', 'pdf' );
 		data.set( 'copies', '1' );
 		data.set( 'preview', '1' );
 		if ( cfg.onceField ) {
 			data.delete( cfg.onceField );
 		}
-		note.textContent = cfg.drawing;
-		fetch( f.getAttribute( 'action' ), { method: 'POST', body: data, credentials: 'same-origin' } ).then( function ( r ) {
+		var key = keyOf( data ), had = drawn.get( f );
+		if ( had && had.key === key ) {
+			return had.url;
+		}
+		var url = fetch( f.getAttribute( 'action' ), { method: 'POST', body: data, credentials: 'same-origin' } ).then( function ( r ) {
 			var pdf = ( r.headers.get( 'Content-Type' ) || '' ).indexOf( 'application/pdf' ) === 0;
 			return r.ok && pdf ? r.blob() : Promise.reject();
 		} ).then( function ( b ) {
-			if ( frame.dataset.url ) {
-				URL.revokeObjectURL( frame.dataset.url );
+			return URL.createObjectURL( b );
+		} );
+		url.catch( function () {
+			if ( drawn.get( f ) && drawn.get( f ).url === url ) {
+				drawn.delete( f );
 			}
-			frame.dataset.url = URL.createObjectURL( b );
-			frame.src = frame.dataset.url + '#toolbar=0&navpanes=0&view=Fit';
+		} );
+		drawn.set( f, { key: key, url: url } );
+		return url;
+	}
+
+	function show( f ) {
+		var box = f && f.querySelector( '[data-taxmod-label-preview]' ), lazy = f && f.querySelector( '.taxmod-list-lazy' );
+		if ( ! box || ! window.fetch || ! window.FormData || ( lazy && lazy.dataset.state !== 'done' ) ) {
+			return;
+		}
+		var frame = box.querySelector( 'iframe' ), note = box.querySelector( '[data-taxmod-label-preview-note]' ), url = draw( f ), key = drawn.get( f ).key;
+		if ( frame.dataset.shown !== key ) {
+			note.textContent = cfg.drawing;
+		}
+		frame.dataset.pending = key;
+		url.then( function ( u ) {
+			if ( frame.dataset.pending !== key ) {
+				return;
+			}
+			if ( frame.dataset.shown !== key ) {
+				if ( frame.dataset.url && frame.dataset.url !== u ) {
+					URL.revokeObjectURL( frame.dataset.url );
+				}
+				frame.dataset.url = u;
+				frame.dataset.shown = key;
+				frame.src = u + '#toolbar=0&navpanes=0&view=Fit';
+			}
 			note.textContent = '';
 		} ).catch( function () {
-			note.textContent = cfg.noPreview;
+			if ( frame.dataset.pending === key ) {
+				note.textContent = cfg.noPreview;
+			}
 		} );
 	}
 
@@ -153,6 +195,48 @@
 		clearTimeout( timers.get( f ) );
 		timers.set( f, setTimeout( function () { show( f ); }, 250 ) );
 	}
+
+	// Before the click: a pointer resting on the printer button (or a finger or the keyboard on it) starts the dialog's inside and its
+	// preview, so the dialog opens with them or nearly; a pointer only passing over asks nothing.
+	function warm( opener ) {
+		var f = opener && opener.closest && opener.closest( 'form' ), a = f && f.querySelector( 'input[name=action]' );
+		if ( ! a || a.value !== cfg.action || ! f.querySelector( '[data-taxmod-label-preview]' ) && ! f.querySelector( '.taxmod-list-lazy' ) ) {
+			return;
+		}
+		var lazy = f.querySelector( '.taxmod-list-lazy' );
+		if ( lazy && lazy.dataset.state !== 'done' ) {
+			if ( window.taxmodListLoad ) {
+				window.taxmodListLoad( lazy );
+			}
+			return;
+		}
+		show( f );
+	}
+
+	var resting = null;
+	document.addEventListener( 'pointerover', function ( e ) {
+		var o = e.target && e.target.closest && e.target.closest( '.taxmod-dialog-open' );
+		if ( ! o || o === resting ) {
+			return;
+		}
+		resting = o;
+		clearTimeout( timers.get( o ) );
+		timers.set( o, setTimeout( function () { if ( resting === o ) { warm( o ); } }, 150 ) );
+	} );
+	document.addEventListener( 'pointerout', function ( e ) {
+		var o = e.target && e.target.closest && e.target.closest( '.taxmod-dialog-open' );
+		if ( o && o === resting && ! o.contains( e.relatedTarget ) ) {
+			resting = null;
+		}
+	} );
+	[ 'pointerdown', 'focusin' ].forEach( function ( type ) {
+		document.addEventListener( type, function ( e ) {
+			var o = e.target && e.target.closest && e.target.closest( '.taxmod-dialog-open' );
+			if ( o ) {
+				warm( o );
+			}
+		}, true );
+	} );
 
 	function sync( form, pick ) {
 		var l = form.querySelector( '[data-taxmod-label-choice]' ), p = form.querySelector( '[data-taxmod-label-printer]' );
@@ -192,7 +276,7 @@
 		}
 		if ( t.classList.contains( 'taxmod-dialog-switch' ) ) {
 			if ( t.checked ) {
-				later( f );
+				show( f );
 			}
 			return;
 		}
@@ -209,7 +293,7 @@
 		}
 		sync( f, false );
 		if ( f.querySelector( '[data-taxmod-label-preview]' ) ) {
-			later( f );
+			show( f );
 		}
 	} );
 
