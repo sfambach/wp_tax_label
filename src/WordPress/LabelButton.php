@@ -196,17 +196,24 @@ final class LabelButton
         $query  = implode('&', array_map(static fn (array $f): string => rawurlencode($f[0]) . '=' . rawurlencode($f[1]), $fields));
         parse_str($query, $post);
         $post += ['code' => $label->code, 'title' => $label->title, 'subtitle' => $label->subtitle];
+        $mark = 'data-taxmod-label-preview>';
         try {
             $drawn = self::chosen($post);
             $one   = [['label' => $drawn['label'], 'copies' => 1] + ($drawn['filled'] !== null ? ['filled' => $drawn['filled']] : ['format' => $drawn['format']])];
             $pdf   = (string) (LabelRender::run($one, LabelRender::TO_PDF, $drawn['filled'] !== null)['pdf'] ?? '');
-        } catch (\Throwable) {
-            return $inside;
+            if ($pdf === '') {
+                throw new \RuntimeException('empty PDF');
+            }
+        } catch (\Throwable $e) {
+            // Prüftor 31.12. (CD-10): never swallowed — logged, and the dialog says so; label-dialog.js then asks for the preview as
+            // before and shows its own words should that fail too.
+            error_log('Taxmod Label: preview with the dialog inside failed for ' . $label->code . ': ' . $e::class . ': ' . $e->getMessage()); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- CD-10: a failure is logged.
+            $note = 'data-taxmod-label-preview-note>';
+
+            return str_contains($inside, $note)
+                ? substr_replace($inside, $note . esc_html__('Preview not available.', 'taxmod-label'), (int) strpos($inside, $note), strlen($note))
+                : $inside;
         }
-        if ($pdf === '') {
-            return $inside;
-        }
-        $mark = 'data-taxmod-label-preview>';
 
         return substr_replace($inside, 'data-taxmod-label-preview data-taxmod-label-preview-pdf="' . esc_attr(base64_encode($pdf)) . '" data-taxmod-label-preview-of="'
             . esc_attr((string) wp_json_encode(array_values(array_filter($fields, static fn (array $f): bool => $f[0] !== 'copies')))) . '">', (int) strpos($inside, $mark), strlen($mark));

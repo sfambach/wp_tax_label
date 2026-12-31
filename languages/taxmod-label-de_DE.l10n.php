@@ -93,6 +93,7 @@ return [
         'Places'                                                                         => 'Plätze',
         'Postage'                                                                        => 'Porto',
         'Preview'                                                                        => 'Vorschau',
+        'Preview not available.'                                                         => 'Vorschau nicht verfügbar.',
         'Print'                                                                          => 'Drucken',
         'Print %s'                                                                       => '%s drucken',
         'Print a label'                                                                  => 'Etikett drucken',
