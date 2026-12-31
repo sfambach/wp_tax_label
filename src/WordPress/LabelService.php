@@ -74,7 +74,7 @@ final class LabelService
             return $catalog;
         }
         try {
-            return (new self())->dialogCatalog();
+            return self::shared()->dialogCatalog();
         } catch (LabelError | DomainError) {
             // A model without the labels node (a fresh or foreign database): no labels, the page goes on (Prüftor 2026-11-20).
             return $catalog;
@@ -97,6 +97,29 @@ final class LabelService
     private ?array $users = null;
 
     private readonly ModelDoor $door;
+
+    private static ?self $shared = null;
+
+    private static string $sharedAt = '';
+
+    private ?LabelCatalog $dialog = null;
+
+    /**
+     * Stefan 30.12. (print preview slow): the reader the print dialogs of one request share — the stock's rule, the dialog's
+     * inside and its labels asked for one catalog each, and each read the labels, printers, rolls and rules again (4× per
+     * dialog on Earth). Like {@see ModelDoor::shared()} it is not trusted across a write into the model.
+     */
+    public static function shared(): self
+    {
+        // A workplace chosen in this request (user meta, not the model) also starts a new reader.
+        $writes = ModelDoor::writes() . ':' . get_current_user_id() . ':' . (string) get_user_meta(get_current_user_id(), self::WORKPLACE_META, true);
+        if (self::$shared === null || self::$sharedAt !== $writes) {
+            self::$shared   = new self();
+            self::$sharedAt = $writes;
+        }
+
+        return self::$shared;
+    }
 
     /** D-1644 S1: the one door of the request unless a test hands in its own. */
     public function __construct(?ModelDoor $door = null)
@@ -306,7 +329,7 @@ final class LabelService
     public function dialogCatalog(): LabelCatalog
     {
         // D-1541: which rule holds is the modeller's one rule book, never this module's.
-        return $this->catalog()->at($this->workplace())->withRules($this->rules(), fn (array $book, array $context, \Closure $usable, int $record = 0, array $fields = [], array $stock = []): ?int => $this->door->firstRule(
+        return $this->dialog ??= $this->catalog()->at($this->workplace())->withRules($this->rules(), fn (array $book, array $context, \Closure $usable, int $record = 0, array $fields = [], array $stock = []): ?int => $this->door->firstRule(
             $book,
             $context,
             // D-1548: only the fields a filter reads, of the one material; D-1576: with what the stock handed in for them.
@@ -613,6 +636,7 @@ final class LabelService
     {
         $this->records = null;
         $this->catalog = null;
+        $this->dialog  = null;
         $this->tables  = [];
         $this->users   = null;
     }
