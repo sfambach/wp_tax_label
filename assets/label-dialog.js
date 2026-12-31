@@ -134,6 +134,40 @@
 		return parts.join( '&' );
 	}
 
+	// Stefan 30.12.: a dialog whose inside came when it opened brings its preview (LabelButton::withPreview) and the fields it was
+	// drawn from; it stands for this form only while the form still holds exactly those, else the preview is asked as before.
+	var outside = [ 'action', 'code', 'title', 'subtitle', 'copies', '_wp_http_referer', cfg.nonceField, cfg.onceField ];
+
+	function adopt( f, box, data, key ) {
+		var pdf = box.getAttribute( 'data-taxmod-label-preview-pdf' ), of = box.getAttribute( 'data-taxmod-label-preview-of' );
+		box.removeAttribute( 'data-taxmod-label-preview-pdf' );
+		box.removeAttribute( 'data-taxmod-label-preview-of' );
+		if ( ! pdf || ! of || ! window.atob ) {
+			return null;
+		}
+		var want = [], have = [];
+		try {
+			JSON.parse( of ).forEach( function ( p ) { want.push( p[ 0 ] + '=' + p[ 1 ] ); } );
+		} catch ( err ) {
+			return null;
+		}
+		data.forEach( function ( v, k ) {
+			if ( typeof v === 'string' && outside.indexOf( k ) < 0 && [ 'how', 'preview' ].indexOf( k ) < 0 ) {
+				have.push( k + '=' + v );
+			}
+		} );
+		if ( want.sort().join( '&' ) !== have.sort().join( '&' ) ) {
+			return null;
+		}
+		var bin = window.atob( pdf ), bytes = new Uint8Array( bin.length );
+		for ( var i = 0; i < bin.length; i++ ) {
+			bytes[ i ] = bin.charCodeAt( i );
+		}
+		var url = Promise.resolve( URL.createObjectURL( new Blob( [ bytes ], { type: 'application/pdf' } ) ) );
+		drawn.set( f, { key: key, url: url } );
+		return url;
+	}
+
 	function draw( f ) {
 		var data = new FormData( f );
 		data.set( 'how', 'pdf' );
@@ -142,7 +176,10 @@
 		if ( cfg.onceField ) {
 			data.delete( cfg.onceField );
 		}
-		var key = keyOf( data ), had = drawn.get( f );
+		var key = keyOf( data ), had = drawn.get( f ), box = f.querySelector( '[data-taxmod-label-preview-pdf]' ), mine = box ? adopt( f, box, data, key ) : null;
+		if ( mine ) {
+			return mine;
+		}
 		if ( had && had.key === key ) {
 			return had.url;
 		}
