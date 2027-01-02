@@ -380,7 +380,7 @@
 					}
 
 					if (data.waiting) {
-						say(data.waiting, 'info');
+						say(data.waiting, data.tone === 'warn' ? 'warn' : 'info');
 					}
 
 					return Date.now() - started > WAIT * 1000 ? done(true) : setTimeout(ask, 2000);
