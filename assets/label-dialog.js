@@ -14,17 +14,19 @@
 ( function () {
 	var cfg = window.taxmodLabelDialog || {};
 
+	// ok: true (success), false (refusal) or a tone «info» / «warn» for a step on the way.
 	function toast( t, ok ) {
 		document.querySelectorAll( '.taxmod-toast' ).forEach( function ( o ) { o.parentNode.removeChild( o ); } );
 		var d = document.createElement( 'div' );
-		d.className = 'taxmod-toast ' + ( ok ? 'taxmod-toast-ok' : 'taxmod-toast-bad' );
+		d.className = 'taxmod-toast ' + ( typeof ok === 'string' ? 'taxmod-toast-' + ok : ( ok ? 'taxmod-toast-ok' : 'taxmod-toast-bad' ) );
 		d.setAttribute( 'role', 'status' );
 		d.textContent = t;
 		document.body.appendChild( d );
 	}
 
 	function say( t, ok ) {
-		var ev = new CustomEvent( 'taxmod:message', { detail: { text: t, ok: ok }, cancelable: true } );
+		var detail = typeof ok === 'string' ? { text: t, tone: ok } : { text: t, ok: ok };
+		var ev = new CustomEvent( 'taxmod:message', { detail: detail, cancelable: true } );
 		if ( document.dispatchEvent( ev ) ) {
 			toast( t, ok );
 		}
@@ -52,7 +54,8 @@
 				}
 				if ( j.data.waiting && j.data.waiting !== f.dataset.waiting ) {
 					f.dataset.waiting = j.data.waiting;
-					say( j.data.waiting, false );
+					// Stefan 02.01.2027: «Connected to printer.» is information, not an error.
+					say( j.data.waiting, j.data.tone === 'warn' ? 'warn' : 'info' );
 				}
 				watch( f, job, n + 1 );
 			} ).catch( function () {} );

@@ -16,6 +16,7 @@ use TaxmodLabel\Core\LabelError;
 use TaxmodLabel\Core\LabelFormat;
 use TaxmodLabel\Core\LabelProblems;
 use TaxmodLabel\Core\LabelTemplate;
+use TaxmodLabel\Core\PrinterNote;
 
 /**
  * «Etikett drucken» for any module: the filter {@see self::FILTER} returns a button that opens the shared dialog — choose the
@@ -491,9 +492,39 @@ final class LabelButton
             PrintJobStatus::Cancelled => sprintf(/* translators: %d: job number */ __('Job %d was cancelled.', 'taxmod-label'), $job),
             default                   => '',
         };
-        // D-1234: while CUPS holds it, what CUPS says — shown, and the dialog keeps watching.
-        $waiting = $state === PrintJobStatus::Sent && $note !== '' ? sprintf(/* translators: 1: job number, 2: what CUPS said */ __('Job %1$d at the printer: %2$s', 'taxmod-label'), $job, $note) : '';
-        wp_send_json_success(['status' => $state->value, 'done' => $message !== '', 'ok' => $state === PrintJobStatus::Printed, 'message' => $message, 'waiting' => $waiting]);
+        // D-1234: while CUPS holds it, what CUPS says — shown, and the dialog keeps watching. Stefan 02.01.2027: in German and as
+        // information (a printer that does not answer as a warning), never red — a real failure ends the job as «failed».
+        $said    = $state === PrintJobStatus::Sent && $note !== '' ? PrinterNote::read($note) : null;
+        $waiting = $said !== null ? sprintf(/* translators: 1: job number, 2: what the printer said */ __('Job %1$d at the printer: %2$s', 'taxmod-label'), $job, self::noteWords($said)) : '';
+        wp_send_json_success(['status' => $state->value, 'done' => $message !== '', 'ok' => $state === PrintJobStatus::Printed, 'message' => $message, 'waiting' => $waiting, 'tone' => $said?->tone ?? 'info']);
+    }
+
+    /** What the printer said, in the user's language; the printer job it names stays behind in brackets. */
+    private static function noteWords(PrinterNote $note): string
+    {
+        $words = match ($note->kind) {
+            'connected'      => __('Connected to the printer.', 'taxmod-label'),
+            'connecting'     => __('Connecting to the printer …', 'taxmod-label'),
+            'printing'       => __('Printing …', 'taxmod-label'),
+            'waitingPrinter' => __('Waiting until the printer is free …', 'taxmod-label'),
+            'waitingFinish'  => __('Waiting until the printer has finished …', 'taxmod-label'),
+            'sending'        => __('Sending data to the printer …', 'taxmod-label'),
+            'preparing'      => __('Preparing the print …', 'taxmod-label'),
+            'busy'           => __('The printer is busy.', 'taxmod-label'),
+            'looking'        => __('Looking for the printer …', 'taxmod-label'),
+            'rendered'       => __('Label prepared.', 'taxmod-label'),
+            'sent'           => __('Sent to the printer.', 'taxmod-label'),
+            'handedToCups'   => __('Handed to the print queue.', 'taxmod-label'),
+            'spooling'       => sprintf(/* translators: %d: percent */ __('Transferring the job, %d %% done …', 'taxmod-label'), (int) $note->percent),
+            'notResponding'  => __('The printer does not answer.', 'taxmod-label'),
+            'unreachable'    => __('The printer cannot be reached.', 'taxmod-label'),
+            default          => $note->said,
+        };
+        if ($note->retry !== '') {
+            $words = sprintf(/* translators: 1: what the printer said, 2: try, e.g. 2/3 */ __('%1$s New try %2$s.', 'taxmod-label'), $words, $note->retry);
+        }
+
+        return $note->job !== '' ? $words . ' (' . $note->job . ')' : $words;
     }
 
     /** @param array<string, mixed> $post */
